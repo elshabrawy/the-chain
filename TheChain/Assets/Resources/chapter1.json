@@ -1,0 +1,126 @@
+{
+  "chapterTitle": "Chapter 1 — The Forgotten Temple",
+  "puzzles": [
+    {
+      "id": "c1_p0_box",
+      "title": "The Box",
+      "type": "Combination",
+      "difficulty": "Tutorial",
+      "intro": "In a dusty attic you find an old wooden box. A folded letter is tucked under its strap:\n\n\"Every answer creates another question.\"\n\nBelow the words: a strange circular sigil. The box is sealed with a 3-digit lock.",
+      "solution": "142",
+      "hints": [
+        "The lid seems to tell you where to begin.",
+        "Each side of the box holds a number. Count the dots.",
+        "Start at the side under the sun and go clockwise: 1, 4, 2."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 10,
+      "journalOnStart": ["The letter: \"Every answer creates another question.\" It bears the CHAIN SIGIL — a circle drawn from four overlapping shapes."],
+      "rewardItems": [],
+      "journalOnSolve": ["The box opened with 142. Inside: a rubbing of a temple door. The sigil points to the Forgotten Temple."],
+      "next": "c1_p1_shadow"
+    },
+    {
+      "id": "c1_p1_shadow",
+      "title": "The First Symbol",
+      "type": "ShadowMatching",
+      "difficulty": "Easy",
+      "intro": "The Forgotten Temple. In the entrance hall a torch lights a single pedestal before the wall. A faint outline of a SUN glows on the stone.\n\nThree broken statue pieces lie nearby. Tap a piece to place it in the light, then turn it.",
+      "solution": "crown@90",
+      "hints": [
+        "Only one of the pieces has points. The Sun needs rays.",
+        "The crown is the piece. Turn it until its spikes spread outward.",
+        "Rotate the crown to 90° (two steps)."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": [],
+      "journalOnSolve": ["SUN symbol found. Carved under it: \"Seven lights for the first answer.\" — The Sun has SEVEN rays."],
+      "next": "c1_p2_door"
+    },
+    {
+      "id": "c1_p2_door",
+      "title": "The Locked Door",
+      "type": "SymbolLogic",
+      "difficulty": "Easy-Medium",
+      "intro": "A great stone door with three wheels. Each wheel can show a symbol. Three lines are carved above it.\n\nLook at the door frame closely — the carvers left details everywhere.",
+      "solution": "0,1,2",
+      "hints": [
+        "Each inscription describes one symbol. Which light did you already find?",
+        "The Sun begins. 'The one who sees' must be the Eye.",
+        "Sun, Eye, Moon."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "Door order: SUN · EYE · MOON.",
+        "The Moon is carved in THREE phases. The Eye has ONE pupil.",
+        "The Star is cracked and would not lock. It has FIVE points. Where is the rest of it?"
+      ],
+      "next": "c1_p3_sequence"
+    },
+    {
+      "id": "c1_p3_sequence",
+      "title": "The Hidden Sequence",
+      "type": "NumberSequence",
+      "difficulty": "Medium",
+      "intro": "A round chamber with five pillars. Something is carved on each one. A two-digit stone dial waits on the floor.\n\nAbove it: \"Every answer creates another question.\"",
+      "solution": "97",
+      "hints": [
+        "The first pillar isn't a number — or is it? What do you know about the Sun?",
+        "The Sun is 7. Compare 7 with 13, and 13 with 25.",
+        "Double it and subtract 1: 49 × 2 − 1 = 97."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": [],
+      "journalOnSolve": ["SUN = 7 confirmed. The chain ends at 97.", "Found the SILVER KEY. Engraved: \"Open what remembers.\""],
+      "rewardItems": ["silver_key"],
+      "next": "c1_p4_map"
+    },
+    {
+      "id": "c1_p4_map",
+      "title": "The Secret Chamber",
+      "type": "SymbolCode",
+      "difficulty": "Hard",
+      "intro": "The Silver Key turns in a hidden lock. Behind it: a chamber whose wall holds a map of the temple.\n\nA path runs through four rooms, but each room is marked only with a number. Four stone rings wait below the map.",
+      "solution": "0,1,2,3",
+      "hints": [
+        "You've seen these numbers before, but not as numbers. Check your Journal.",
+        "Each symbol hides a count: rays, pupils, phases, points.",
+        "7 = Sun, 1 = Eye, 3 = Moon, 5 = Star."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 30,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "The map path 7 → 1 → 3 → 5 reads SUN · EYE · MOON · STAR.",
+        "The fourth room is hidden: the ALTAR OF THE CHAIN.",
+        "Artifact: the STAR FRAGMENT — the missing point of the cracked star."
+      ],
+      "rewardItems": ["star_fragment"],
+      "next": "c1_master"
+    },
+    {
+      "id": "c1_master",
+      "title": "The Altar of the Chain",
+      "type": "Master",
+      "difficulty": "Master",
+      "intro": "A round altar under an open roof. One line is carved on its rim:\n\n\"To close the chain, walk it backward.\"\n\nThere are no other clues. Everything you need is already in your Journal.",
+      "solution": "5317",
+      "hints": [
+        "Everything you need is in your Journal. Start with the oldest page.",
+        "The lock: turn the symbols into numbers. Then restore what was broken. Then make the shape from the letter.",
+        "Lock = 5317. Use the Star Fragment. Turn each plate so its link points to the center, like the letter's sigil."
+      ],
+      "hintCosts": [0, 40, 80],
+      "rewardCoins": 100,
+      "journalOnStart": [],
+      "journalOnSolve": ["The chain is closed. A new letter: \"You closed one chain. Three more are waiting. The Library remembers what the Temple forgot.\""],
+      "rewardItems": ["chapter2_key", "first_link"],
+      "outro": "The sigil burns into the floor. The temple shakes.\n\nA new letter drifts down from the open roof:\n\"You closed one chain. Three more are waiting.\nThe Library remembers what the Temple forgot.\"\n\nRare Artifact: THE FIRST LINK\nChapter 2 key obtained.",
+      "next": ""
+    }
+  ]
+}

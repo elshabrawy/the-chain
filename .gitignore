@@ -1,0 +1,24 @@
+# Unity generated
+TheChain/[Ll]ibrary/
+TheChain/[Tt]emp/
+TheChain/[Oo]bj/
+TheChain/[Bb]uild/
+TheChain/[Bb]uilds/
+TheChain/[Ll]ogs/
+TheChain/[Uu]ser[Ss]ettings/
+TheChain/MemoryCaptures/
+TheChain/.vs/
+TheChain/.idea/
+TheChain/*.csproj
+TheChain/*.sln
+TheChain/*.slnx
+TheChain/*.user
+TheChain/*.pidb
+TheChain/*.booproj
+TheChain/*.unityproj
+
+# Build output and logs
+Builds/
+*.apk
+*.aab
+*.log

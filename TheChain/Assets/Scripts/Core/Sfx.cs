@@ -1,0 +1,201 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace TheChain
+{
+    // All audio is synthesized at runtime: no audio files needed.
+    public static class Sfx
+    {
+        public const string Click = "click", Wrong = "wrong", Solve = "solve", Shard = "shard", Hint = "hint", Chapter = "chapter", Turn = "turn";
+        const int SR = 22050;
+
+        static AudioSource fx;
+        static MusicPlayer music;
+        static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        static readonly Dictionary<int, AudioClip> loops = new Dictionary<int, AudioClip>();
+
+        public static bool MusicOn
+        {
+            get => PlayerPrefs.GetInt("music", 1) == 1;
+            set { PlayerPrefs.SetInt("music", value ? 1 : 0); if (music != null) music.SetMuted(!value); }
+        }
+
+        public static bool SoundOn
+        {
+            get => PlayerPrefs.GetInt("sound", 1) == 1;
+            set => PlayerPrefs.SetInt("sound", value ? 1 : 0);
+        }
+
+        public static void Init(MonoBehaviour host)
+        {
+            fx = host.gameObject.AddComponent<AudioSource>();
+            fx.playOnAwake = false;
+            music = host.gameObject.AddComponent<MusicPlayer>();
+            music.SetMuted(!MusicOn);
+        }
+
+        public static void Play(string name, float volume = 1f)
+        {
+            if (fx == null || !SoundOn) return;
+            if (!clips.TryGetValue(name, out var c)) clips[name] = c = Make(name);
+            fx.PlayOneShot(c, volume);
+        }
+
+        // Ambient loop per area: 0 = menu, 1.. = puzzles.
+        public static void Music(int index)
+        {
+            if (music == null) return;
+            if (!loops.TryGetValue(index, out var c)) loops[index] = c = MakeAmbient(index);
+            music.CrossTo(c);
+        }
+
+        // ---------- Synthesis ----------
+
+        static AudioClip Clip(string name, float[] d)
+        {
+            var c = AudioClip.Create(name, d.Length, 1, SR, false);
+            c.SetData(d, 0);
+            return c;
+        }
+
+        static float Bell(float f, float t, float decay) =>
+            Mathf.Exp(-t * decay) * (Mathf.Sin(2 * Mathf.PI * f * t) + 0.5f * Mathf.Sin(2 * Mathf.PI * f * 2.76f * t) * Mathf.Exp(-t * decay * 1.5f) + 0.25f * Mathf.Sin(2 * Mathf.PI * f * 5.4f * t) * Mathf.Exp(-t * decay * 3f));
+
+        static AudioClip Make(string name)
+        {
+            switch (name)
+            {
+                case Click:
+                {
+                    var d = new float[(int)(SR * 0.06f)];
+                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = Mathf.Sin(2 * Mathf.PI * 900 * t) * Mathf.Exp(-t * 90) * 0.35f + (Random.value - 0.5f) * Mathf.Exp(-t * 200) * 0.2f; }
+                    return Clip(name, d);
+                }
+                case Turn:
+                {
+                    var d = new float[(int)(SR * 0.25f)];
+                    float lp = 0;
+                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; lp += ((Random.value - 0.5f) - lp) * 0.08f; d[i] = (lp * 2.5f + Mathf.Sin(2 * Mathf.PI * 70 * t) * 0.3f) * Mathf.Exp(-t * 14); }
+                    return Clip(name, d);
+                }
+                case Wrong:
+                {
+                    var d = new float[(int)(SR * 0.5f)];
+                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = (Mathf.Sin(2 * Mathf.PI * 98 * t) + 0.6f * Mathf.Sin(2 * Mathf.PI * 104 * t)) * Mathf.Exp(-t * 7) * 0.4f; }
+                    return Clip(name, d);
+                }
+                case Hint:
+                {
+                    var d = new float[(int)(SR * 0.9f)];
+                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = (Bell(659, t, 5) + Bell(988, Mathf.Max(0, t - 0.12f), 5) * (t > 0.12f ? 1 : 0)) * 0.25f; }
+                    return Clip(name, d);
+                }
+                case Shard:
+                {
+                    var d = new float[(int)(SR * 1.4f)];
+                    float[] notes = { 1175, 1397, 1760, 2349 };
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        for (int n = 0; n < notes.Length; n++) { float tn = t - n * 0.07f; if (tn > 0) v += Bell(notes[n], tn, 4); }
+                        d[i] = v * 0.16f;
+                    }
+                    return Clip(name, d);
+                }
+                case Solve:
+                {
+                    var d = new float[(int)(SR * 2.4f)];
+                    float[] notes = { 293.7f, 349.2f, 440f, 587.3f, 880f };
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        for (int n = 0; n < notes.Length; n++) { float tn = t - n * 0.11f; if (tn > 0) v += Bell(notes[n], tn, 2.2f); }
+                        v += Mathf.Sin(2 * Mathf.PI * 73.4f * t) * Mathf.Exp(-t * 1.5f) * 0.6f; // low stone gong
+                        d[i] = v * 0.17f;
+                    }
+                    return Clip(name, d);
+                }
+                default: // Chapter
+                {
+                    var d = new float[(int)(SR * 5f)];
+                    float[] chord = { 146.8f, 220f, 293.7f, 349.2f, 440f };
+                    float[] bells = { 587.3f, 698.5f, 880f, 1174.7f, 880f, 1174.7f };
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        float env = Mathf.Clamp01(t / 0.8f) * Mathf.Exp(-Mathf.Max(0, t - 2.5f) * 1.2f);
+                        foreach (var f in chord) v += Mathf.Sin(2 * Mathf.PI * f * t + Mathf.Sin(t * 3) * 0.3f) * env * 0.12f;
+                        for (int n = 0; n < bells.Length; n++) { float tn = t - 0.3f - n * 0.22f; if (tn > 0) v += Bell(bells[n], tn, 2.5f) * 0.2f; }
+                        d[i] = v * 0.6f;
+                    }
+                    return Clip(name, d);
+                }
+            }
+        }
+
+        // Seamless ambient drone: every frequency completes a whole number of cycles in the loop.
+        static AudioClip MakeAmbient(int index)
+        {
+            const float L = 12f;
+            int n = (int)(SR * L);
+            float[] roots = { 55f, 61.7f, 58.3f, 65.4f, 49f, 51.9f, 55f };
+            float root = roots[Mathf.Abs(index) % roots.Length];
+            float[] ratios = { 1f, 1.5f, 2f, 3f, 2.4f };
+            float[] amps = { 0.35f, 0.22f, 0.16f, 0.07f, 0.05f };
+            var fr = new float[ratios.Length];
+            for (int k = 0; k < ratios.Length; k++) fr[k] = Mathf.Round(root * ratios[k] * L) / L;
+
+            var d = new float[n];
+            var rnd = new System.Random(index * 31 + 7);
+            float lp = 0, lp2 = 0;
+            var noise = new float[n];
+            for (int i = 0; i < n; i++) { lp += ((float)rnd.NextDouble() - 0.5f - lp) * 0.02f; lp2 += (lp - lp2) * 0.05f; noise[i] = lp2; }
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SR, v = 0;
+                for (int k = 0; k < fr.Length; k++)
+                {
+                    float lfo = 0.6f + 0.4f * Mathf.Sin(2 * Mathf.PI * (k + 1) / L * t + k);
+                    v += Mathf.Sin(2 * Mathf.PI * fr[k] * t) * amps[k] * lfo;
+                }
+                // crossfade noise ends so the wind loops too
+                float w = i < SR ? i / (float)SR : 1f;
+                float wind = noise[i] * w + noise[(i + n - SR) % n] * (1 - w);
+                float gust = 0.5f + 0.5f * Mathf.Sin(2 * Mathf.PI * 2 / L * t);
+                d[i] = (v * 0.5f + wind * 6f * gust) * 0.5f;
+            }
+            return Clip("ambient" + index, d);
+        }
+    }
+
+    public class MusicPlayer : MonoBehaviour
+    {
+        AudioSource a, b;
+        bool muted;
+        const float Volume = 0.45f;
+
+        void Awake()
+        {
+            a = gameObject.AddComponent<AudioSource>();
+            b = gameObject.AddComponent<AudioSource>();
+            foreach (var s in new[] { a, b }) { s.loop = true; s.playOnAwake = false; s.volume = 0; }
+        }
+
+        public void SetMuted(bool m) { muted = m; }
+
+        public void CrossTo(AudioClip c)
+        {
+            if (a.clip == c && a.isPlaying) return;
+            (a, b) = (b, a); // a becomes the new active source
+            a.clip = c; a.volume = 0; a.Play();
+        }
+
+        void Update()
+        {
+            float target = muted ? 0 : Volume;
+            a.volume = Mathf.MoveTowards(a.volume, target, Time.deltaTime * 0.4f);
+            b.volume = Mathf.MoveTowards(b.volume, 0, Time.deltaTime * 0.4f);
+            if (b.volume <= 0 && b.isPlaying) b.Stop();
+        }
+    }
+}
