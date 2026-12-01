@@ -6,26 +6,37 @@ using UnityEngine;
 
 namespace TheChain.EditorTools
 {
-    // Menu: The Chain → Build Android APK / Build & Run on Phone.
+    // Menu: The Chain → Build Android APK / AAB (Google Play) / Build & Run on Phone, plus iOS Xcode export.
+    // Batch mode: -executeMethod TheChain.EditorTools.AndroidBuild.BuildAab | BuildApk | BuildIos
     public static class AndroidBuild
     {
+        public const string AppId = "com.shebotech.thechain";
+        const string Version = "0.1.0";
         const string OutDir = "../Builds";
+        // Signing file lives OUTSIDE the repo. CI can use env vars instead (see ApplySigning).
+        const string SigningFile = "../../the-chain-signing/signing.json";
         const string IconPath = "Assets/Icon/icon.png";
 
         [MenuItem("The Chain/Build Android APK")]
-        public static void BuildApk() => Build(false);
+        public static void BuildApk() => Build(false, false);
+
+        [MenuItem("The Chain/Build Android AAB (Google Play)")]
+        public static void BuildAab() => Build(false, true);
 
         [MenuItem("The Chain/Build && Run on Phone (USB)")]
-        public static void BuildAndRun() => Build(true);
+        public static void BuildAndRun() => Build(true, false);
 
-        static void Build(bool run)
+        static void Build(bool run, bool aab)
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             EnsureScene();
             Configure();
 
             Directory.CreateDirectory(OutDir);
-            string apk = Path.GetFullPath(Path.Combine(OutDir, "TheChain.apk"));
+            EditorUserBuildSettings.buildAppBundle = aab;
+            bool signed = ApplySigning();
+            if (aab && !signed) { Fail("AAB needs a signing key: " + SigningFile + " not found."); return; }
+            string apk = Path.GetFullPath(Path.Combine(OutDir, aab ? "TheChain.aab" : "TheChain.apk"));
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/Main.unity" },
@@ -37,10 +48,71 @@ namespace TheChain.EditorTools
             var report = BuildPipeline.BuildPlayer(options);
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
             {
-                Debug.Log("[TheChain] APK built: " + apk + "  (" + report.summary.totalSize / (1024 * 1024) + " MB)");
-                if (!run) EditorUtility.RevealInFinder(apk);
+                Debug.Log("[TheChain] Built v" + Version + " (" + PlayerSettings.Android.bundleVersionCode + ") " + (signed ? "signed" : "debug-signed") + ": " + apk + "  (" + report.summary.totalSize / (1024 * 1024) + " MB)");
+                if (!run && !Application.isBatchMode) EditorUtility.RevealInFinder(apk);
             }
-            else Debug.LogError("[TheChain] Android build failed: " + report.summary.result + " — see the Console for details.");
+            else Fail("Android build failed: " + report.summary.result + " — see the Console for details.");
+        }
+
+        static void Fail(string msg)
+        {
+            Debug.LogError("[TheChain] " + msg);
+            if (Application.isBatchMode) EditorApplication.Exit(1);
+        }
+
+        [System.Serializable] class Signing { public string keystore, storePass, alias, aliasPass; }
+
+        // Uses the local signing.json, or env vars ANDROID_KEYSTORE_PATH / ANDROID_KEYSTORE_PASS / ANDROID_KEY_ALIAS / ANDROID_KEY_PASS.
+        static bool ApplySigning()
+        {
+            Signing s = null;
+            var envPath = System.Environment.GetEnvironmentVariable("ANDROID_KEYSTORE_PATH");
+            if (!string.IsNullOrEmpty(envPath))
+                s = new Signing
+                {
+                    keystore = envPath,
+                    storePass = System.Environment.GetEnvironmentVariable("ANDROID_KEYSTORE_PASS"),
+                    alias = System.Environment.GetEnvironmentVariable("ANDROID_KEY_ALIAS"),
+                    aliasPass = System.Environment.GetEnvironmentVariable("ANDROID_KEY_PASS"),
+                };
+            else if (File.Exists(SigningFile))
+                s = JsonUtility.FromJson<Signing>(File.ReadAllText(SigningFile));
+
+            if (s == null || !File.Exists(s.keystore)) { PlayerSettings.Android.useCustomKeystore = false; return false; }
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = s.keystore;
+            PlayerSettings.Android.keystorePass = s.storePass;
+            PlayerSettings.Android.keyaliasName = s.alias;
+            PlayerSettings.Android.keyaliasPass = s.aliasPass;
+            return true;
+        }
+
+        // Always-increasing build number: minutes since 2026-01-01 (fits Play's and Apple's limits).
+        static int BuildNumber() => (int)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalMinutes;
+
+        // ---------- iOS: exports an Xcode project (archived + uploaded to TestFlight on a Mac / CI) ----------
+        [MenuItem("The Chain/Export iOS Xcode Project")]
+        public static void BuildIos()
+        {
+            EnsureScene();
+            Configure();
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, AppId);
+            PlayerSettings.iOS.buildNumber = BuildNumber().ToString();
+            PlayerSettings.iOS.targetOSVersionString = "15.0";
+            PlayerSettings.iOS.appleEnableAutomaticSigning = false; // signing is done by xcodebuild on the Mac
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+
+            string outPath = Path.GetFullPath(Path.Combine(OutDir, "iOS"));
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/Main.unity" },
+                locationPathName = outPath,
+                target = BuildTarget.iOS,
+                targetGroup = BuildTargetGroup.iOS,
+            });
+            if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
+                Debug.Log("[TheChain] Xcode project exported: " + outPath + " (build " + PlayerSettings.iOS.buildNumber + ")");
+            else Fail("iOS export failed: " + report.summary.result);
         }
 
         static void EnsureScene()
@@ -52,9 +124,10 @@ namespace TheChain.EditorTools
         {
             PlayerSettings.companyName = "TheChain";
             PlayerSettings.productName = "The Chain";
-            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.thechain.game");
-            PlayerSettings.bundleVersion = "0.1.0";
-            PlayerSettings.Android.bundleVersionCode = 1;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AppId);
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.Android.bundleVersionCode = BuildNumber();
+            PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
 
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
             PlayerSettings.allowedAutorotateToLandscapeLeft = true;
