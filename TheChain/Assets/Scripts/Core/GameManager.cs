@@ -261,6 +261,30 @@ namespace TheChain
         void Update()
         {
             if (fade > 0) fade = Mathf.Max(0, fade - Time.deltaTime * 1.6f);
+            HandleWorldTap();
+        }
+
+        // Taps on 3D objects. Reads touches directly (IMGUI does not reliably report touches on Android).
+        void HandleWorldTap()
+        {
+            if (view != View.Puzzle || room == null || showIntro || showJournal || showHint || showSolved || overlayImage != null) return;
+
+            Vector2? tap = null;
+            if (Input.touchCount > 0)
+            {
+                var t = Input.GetTouch(0);
+                if (t.phase == TouchPhase.Began) tap = t.position;
+            }
+            else if (Input.GetMouseButtonDown(0)) tap = Input.mousePosition;
+            if (tap == null) return;
+
+            // Ignore taps on the top HUD and the bottom control panel.
+            float s = Screen.height / RefHeight;
+            float vy = (Screen.height - tap.Value.y) / s;
+            if (vy < 76 || vy > RefHeight - 152) return;
+
+            var ray = cam.ScreenPointToRay(tap.Value);
+            if (Physics.Raycast(ray, out var hit, 100f)) room.OnWorldClick(hit);
         }
 
         void OnGUI()
@@ -295,13 +319,6 @@ namespace TheChain
                 GUI.color = c;
             }
 
-            // World taps: only if no GUI control consumed the event and no overlay is open.
-            if (Event.current.type == EventType.MouseDown && view == View.Puzzle && room != null
-                && !showIntro && !showJournal && !showHint && !showSolved && overlayImage == null)
-            {
-                var ray = cam.ScreenPointToRay(new Vector3(rawMouse.x, Screen.height - rawMouse.y, 0));
-                if (Physics.Raycast(ray, out var hit, 100f)) room.OnWorldClick(hit);
-            }
         }
 
         void DrawMenu()

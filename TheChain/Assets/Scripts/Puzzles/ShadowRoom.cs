@@ -69,6 +69,9 @@ namespace TheChain
             t.SetParent(transform, false);
             t.localPosition = home;
             make(t);
+            // Generous invisible tap area around the whole piece.
+            var box = t.gameObject.AddComponent<BoxCollider>();
+            box.size = new Vector3(1f, 1f, 1f);
             return new Piece { t = t, home = home, isCrown = crown, name = n };
         }
 

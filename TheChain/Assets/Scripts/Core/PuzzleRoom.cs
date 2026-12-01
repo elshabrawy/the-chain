@@ -44,6 +44,7 @@ namespace TheChain
             if (gm.Save.Stat(def.id).shard) return null;
             var s = Build.Prim(PrimitiveType.Sphere, parent, localPos, Vector3.one * 0.12f, Build.Glow(Build.ShardColor, 2f), name: "Shard");
             s.AddComponent<Bob>();
+            s.GetComponent<SphereCollider>().radius = 2.5f; // easier to tap on a phone
             return s;
         }
 
