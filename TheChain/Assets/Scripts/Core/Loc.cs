@@ -42,8 +42,8 @@ namespace TheChain
             { "Using any hint costs the ★ for 'no hints'.", "استخدام أي تلميح يُفقدك نجمة «بدون تلميحات»." },
             { "Nothing recorded yet.", "لا شيء مسجل بعد." }, { "Not enough coins.", "العملات غير كافية." },
             { "Relic Shard found!", "عثرت على شظية أثرية!" }, { "Relic Shard found in", "عُثر على شظية أثرية في" },
-            { "Chapter complete! The Lost Library awaits...", "اكتمل الفصل! المكتبة المفقودة في انتظارك..." },
-            { "Solve every puzzle and find every Relic Shard for 3 stars on the Master Puzzle.", "حل كل الألغاز واعثر على كل الشظايا الأثرية لتنال 3 نجوم في اللغز الأكبر." },
+            { "Finish the previous chapter to open this one.", "أنهِ الفصل السابق لتفتح هذا الفصل." },
+            { "Sealed", "مختوم" }, { "Enter", "ادخل" }, { "Hall", "القاعة" }, { "To the Hall", "إلى القاعة" },
 
             // Symbols & objects
             { "SUN", "الشمس" }, { "EYE", "العين" }, { "MOON", "القمر" }, { "STAR", "النجمة" }, { "(cracked)", "(مكسورة)" },
@@ -83,6 +83,33 @@ namespace TheChain
             { "The lock sinks into the altar. The broken star waits.", "يغوص القفل في المذبح. النجمة المكسورة تنتظر." },
             { "The altar does not answer.", "المذبح لا يجيب." }, { "You have nothing that fits here.", "لا تملك شيئًا يناسب هذا المكان." },
             { "The star is whole. Four plates rise behind the altar.", "اكتملت النجمة. أربعة ألواح ترتفع خلف المذبح." },
+            // Chapter 2 — Water
+            { "\"Give the scale half of the sea.\"", "«أعطِ الميزان نصف البحر.»" },
+            { "Pour from one vessel into another.", "صب من وعاء إلى آخر." }, { "Refill", "أعد الملء" },
+            { "That vessel is empty.", "هذا الوعاء فارغ." }, { "That vessel is already full.", "هذا الوعاء ممتلئ." },
+            { "Something glints at the bottom of the empty vessel.", "شيء يلمع في قاع الوعاء الفارغ." },
+            // Chapter 2 — Fire
+            { "\"Five fires, one heart. Each flame wakes its neighbours.\"", "«خمس نيران، قلب واحد. كل شعلة توقظ جارتيها.»" },
+            { "In the darkness, something glows between the braziers.", "في الظلام، شيء يتوهج بين المواقد." },
+            { "Touch a brazier (or its button). Light all five.", "المس موقدًا (أو زره). أشعل الخمسة كلها." }, { "Reset", "إعادة" },
+            // Chapter 2 — Earth
+            { "\"The symbols remember their weight. Balance the nine.\"", "«الرموز تتذكر وزنها. وازن التسعة.»" },
+            { "Under the Sun stone, something glints.", "تحت حجر الشمس، شيء يلمع." }, { "The left pan is empty.", "الكفة اليسرى فارغة." },
+            { "The left pan rises. Too light.", "ترتفع الكفة اليسرى. خفيفة جدًا." }, { "The left pan sinks. Too heavy.", "تهبط الكفة اليسرى. ثقيلة جدًا." },
+            { "Release the scale", "أطلق الميزان" }, { "Put stones on the left pan, then release the scale.", "ضع أحجارًا في الكفة اليسرى، ثم أطلق الميزان." },
+            // Chapter 2 — Wind
+            { "\"The wind sings three times. Answer it, and it will give.\"", "«الريح تغني ثلاث مرات. أجبها، فتعطيك.»" },
+            { "Listen", "استمع" }, { "Listen to the wind first.", "استمع إلى الريح أولًا." },
+            { "The wind falls silent. Listen again.", "تصمت الريح. استمع مرة أخرى." }, { "The wind sings again, longer.", "تغني الريح مجددًا، لحنًا أطول." },
+            { "The wind is singing...", "الريح تغني..." }, { "Press Listen, then strike the chimes in the same order.", "اضغط «استمع»، ثم اضرب الأجراس بالترتيب نفسه." },
+            // Chapter 2 — Heart Gate
+            { "\"Where the sun is born, the smallest begins.\"", "«حيث تولد الشمس، يبدأ الأصغر.»" },
+            { "\"Follow the sun's path, each greater than the last.\"", "«اتبع طريق الشمس، كل واحد أكبر مما قبله.»" },
+            { "North", "الشمال" }, { "East", "الشرق" }, { "South", "الجنوب" }, { "West", "الغرب" }, { "empty", "فارغ" },
+            { "Sapphire", "ياقوت أزرق" }, { "Ruby", "ياقوت أحمر" }, { "Emerald", "زمرد" }, { "Topaz", "توباز" },
+            { "Every socket needs a gem part.", "كل تجويف يحتاج جزءًا من القلب." }, { "Each part can only be used once.", "كل جزء يُستخدم مرة واحدة فقط." },
+            { "Some sockets stay dark.", "بعض التجاويف تبقى مظلمة." }, { "The Heart is cold. Four sockets wait around it.", "القلب بارد. أربعة تجاويف تنتظر حوله." },
+            { "Set the Heart", "ركّب القلب" }, { "Tip: each gem part shows the number its shrine gave.", "نصيحة: كل جزء يُظهر الرقم الذي أعطاه مزاره." },
             // Buttons
             { "Turn ◄", "أدر ◄" }, { "Turn ►", "أدر ►" }, { "Flip", "اقلب" }, { "Open", "افتح" }, { "Unlock", "افتح القفل" },
         };

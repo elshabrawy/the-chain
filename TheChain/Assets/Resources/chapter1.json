@@ -1,5 +1,9 @@
 {
   "chapterTitle": "Chapter 1 — The Forgotten Temple",
+  "shortTitle": "I · Forgotten Temple",
+  "freeOrder": false,
+  "goalText": "Solve every puzzle and find every Relic Shard for 3 stars on the Master Puzzle.",
+  "completeText": "Chapter complete! The Sunken Temple awaits...",
   "puzzles": [
     {
       "id": "c1_p0_box",
@@ -117,9 +121,9 @@
       "hintCosts": [0, 40, 80],
       "rewardCoins": 100,
       "journalOnStart": [],
-      "journalOnSolve": ["The chain is closed. A new letter: \"You closed one chain. Three more are waiting. The Library remembers what the Temple forgot.\""],
+      "journalOnSolve": ["The chain is closed. A new letter: \"You closed one chain. Three more are waiting. Below the sea, a second Temple keeps its Heart.\""],
       "rewardItems": ["chapter2_key", "first_link"],
-      "outro": "The sigil burns into the floor. The temple shakes.\n\nA new letter drifts down from the open roof:\n\"You closed one chain. Three more are waiting.\nThe Library remembers what the Temple forgot.\"\n\nRare Artifact: THE FIRST LINK\nChapter 2 key obtained.",
+      "outro": "The sigil burns into the floor. The temple shakes.\n\nA new letter drifts down from the open roof:\n\"You closed one chain. Three more are waiting.\nBelow the sea, a second Temple keeps its Heart.\"\n\nRare Artifact: THE FIRST LINK\nChapter 2 key obtained.",
       "next": ""
     }
   ]

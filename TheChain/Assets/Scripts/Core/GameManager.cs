@@ -17,7 +17,9 @@ namespace TheChain
         }
 
         public SaveData Save { get; private set; }
-        ChapterData data;
+        ChapterData[] chapters;
+        int chapterIdx;
+        ChapterData data => chapters[chapterIdx];
         Camera cam;
         CameraSway sway;
         View view = View.Menu;
@@ -59,8 +61,37 @@ namespace TheChain
 
         void LoadContent()
         {
-            data = ChapterData.Load(Loc.Arabic ? "chapter1_ar" : "chapter1");
-            if (data == null || data.puzzles == null) data = ChapterData.Load("chapter1");
+            var list = new System.Collections.Generic.List<ChapterData>();
+            for (int n = 1; ; n++)
+            {
+                var c = ChapterData.Load(Loc.Arabic ? "chapter" + n + "_ar" : "chapter" + n);
+                if (c == null || c.puzzles == null) c = ChapterData.Load("chapter" + n);
+                if (c == null || c.puzzles == null) break;
+                list.Add(c);
+            }
+            chapters = list.ToArray();
+            chapterIdx = Mathf.Clamp(Save.chapter - 1, 0, chapters.Length - 1);
+        }
+
+        int ChapterOf(string id)
+        {
+            for (int c = 0; c < chapters.Length; c++)
+                if (System.Array.Exists(chapters[c].puzzles, p => p.id == id)) return c;
+            return -1;
+        }
+
+        void SetChapter(int c)
+        {
+            chapterIdx = Mathf.Clamp(c, 0, chapters.Length - 1);
+            Save.chapter = chapterIdx + 1;
+        }
+
+        // A chapter opens when the last puzzle of the chapter before it is solved.
+        bool ChapterUnlocked(int c)
+        {
+            if (c <= 0) return true;
+            var prev = chapters[c - 1].puzzles;
+            return Save.Stat(prev[prev.Length - 1].id).solved;
         }
 
         // ---------- Progress API (used by rooms) ----------
@@ -106,13 +137,16 @@ namespace TheChain
 
         void ShowSolved() => showSolved = true;
 
-        // The Master Puzzle has no shard of its own: its third star needs every other shard.
+        // The last puzzle of each chapter has no shard of its own: its third star needs every other shard.
         void UpdateMasterShard()
         {
-            var master = data.puzzles[data.puzzles.Length - 1];
-            bool all = true;
-            foreach (var p in data.puzzles) if (p != master && !Save.Stat(p.id).shard) all = false;
-            Save.Stat(master.id).shard = all;
+            foreach (var ch in chapters)
+            {
+                var master = ch.puzzles[ch.puzzles.Length - 1];
+                bool all = true;
+                foreach (var p in ch.puzzles) if (p != master && !Save.Stat(p.id).shard) all = false;
+                Save.Stat(master.id).shard = all;
+            }
         }
 
         public bool HasItem(string id) => Save.items.Contains(id);
@@ -123,6 +157,7 @@ namespace TheChain
         string JournalText(string entryRef)
         {
             var parts = entryRef.Split('|');
+            if (parts.Length == 2 && parts[0] == "intro" && int.TryParse(parts[1], out int ci) && ci < chapters.Length) return chapters[ci].intro;
             if (parts.Length == 2 && parts[0] == "shard") return Loc.T("Relic Shard found in") + " \"" + (Def(parts[1])?.title ?? parts[1]) + "\".";
             if (parts.Length == 3)
             {
@@ -134,9 +169,26 @@ namespace TheChain
             return entryRef; // legacy plain-text entry
         }
 
-        PuzzleDef Def(string id) => System.Array.Find(data.puzzles, p => p.id == id);
+        PuzzleDef Def(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var ch in chapters)
+            {
+                var d = System.Array.Find(ch.puzzles, p => p.id == id);
+                if (d != null) return d;
+            }
+            return null;
+        }
 
-        bool Unlocked(int i) => i == 0 || Save.Stat(data.puzzles[i - 1].id).solved;
+        bool Unlocked(int i)
+        {
+            if (!ChapterUnlocked(chapterIdx)) return false;
+            var ps = data.puzzles;
+            if (!data.freeOrder) return i == 0 || Save.Stat(ps[i - 1].id).solved;
+            if (i < ps.Length - 1) return true; // every shrine is open from the hall
+            for (int k = 0; k < ps.Length - 1; k++) if (!Save.Stat(ps[k].id).solved) return false;
+            return true;
+        }
 
         void ShowBackdrop()
         {
@@ -162,6 +214,7 @@ namespace TheChain
             CloseRoom();
             if (backdrop != null) backdrop.gameObject.SetActive(false);
             current = d;
+            SetChapter(ChapterOf(d.id));
             Save.currentPuzzle = d.id;
             if (d.journalOnStart != null) for (int i = 0; i < d.journalOnStart.Length; i++) AddJournal(d.id + "|start|" + i);
             SaveSystem.Save(Save);
@@ -175,6 +228,11 @@ namespace TheChain
                 case "c1_p3_sequence": room = go.AddComponent<SequenceRoom>(); break;
                 case "c1_p4_map": room = go.AddComponent<MapRoom>(); break;
                 case "c1_master": room = go.AddComponent<MasterRoom>(); break;
+                case "c2_r1_water": room = go.AddComponent<WaterRoom>(); break;
+                case "c2_r2_fire": room = go.AddComponent<FireRoom>(); break;
+                case "c2_r3_earth": room = go.AddComponent<EarthRoom>(); break;
+                case "c2_r4_wind": room = go.AddComponent<WindRoom>(); break;
+                case "c2_final": room = go.AddComponent<HeartRoom>(); break;
             }
             room.Init(this, d);
             sway.Set(room.CameraPos, room.CameraLookAt);
@@ -182,7 +240,7 @@ namespace TheChain
             fade = 1f;
             overlayImage = null; outroSeen = false;
             showIntro = true; showSolved = false; showHint = false; showJournal = false;
-            Sfx.Music(System.Array.IndexOf(data.puzzles, d) + 1);
+            Sfx.Music(System.Array.IndexOf(data.puzzles, d) + 1 + chapterIdx * 6);
         }
 
         void CloseRoom()
@@ -327,11 +385,20 @@ namespace TheChain
             Text(new Rect(0, 158, vw, 40), "Connected Minds", new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.8f, 0.75f, 0.6f) } });
 
             float x = vw / 2 - 160, y = 250, h = 62, step = 74;
-            if (Btn(new Rect(x, y, 320, h), "Continue")) OpenPuzzle(Def(Save.currentPuzzle) ?? data.puzzles[0]);
+            if (Btn(new Rect(x, y, 320, h), "Continue")) Continue();
             if (Btn(new Rect(x, y + step, 320, h), "Chapters")) GoTo(View.Map);
             if (Btn(new Rect(x, y + step * 2, 320, h), "Journal")) { GoTo(View.Map); showJournal = true; }
             if (Btn(new Rect(x, y + step * 3, 320, h), "Settings")) GoTo(View.Settings);
             Text(new Rect(24, vh - 50, 400, 36), Loc.T("Coins") + ": " + Save.coins, gold, false);
+        }
+
+        // In a free-order chapter a solved room leads back to the hall instead of a fixed next room.
+        void Continue()
+        {
+            var d = Def(Save.currentPuzzle) ?? chapters[0].puzzles[0];
+            int c = ChapterOf(d.id);
+            if (chapters[c].freeOrder && Save.Stat(d.id).solved && string.IsNullOrEmpty(d.next)) { SetChapter(c); GoTo(View.Map); return; }
+            OpenPuzzle(d);
         }
 
         void DrawSettings()
@@ -354,7 +421,7 @@ namespace TheChain
             if (Btn(new Rect(bx, y, 255, 55), Sfx.SoundOn ? "On" : "Off")) Sfx.SoundOn = !Sfx.SoundOn;
 
             y += 80;
-            if (Btn(new Rect(lx, y, 255, 55), "Reset Progress")) { SaveSystem.Reset(); Save = SaveSystem.Load(); Toast("Progress reset."); }
+            if (Btn(new Rect(lx, y, 255, 55), "Reset Progress")) { SaveSystem.Reset(); Save = SaveSystem.Load(); SetChapter(0); Toast("Progress reset."); }
             if (Btn(new Rect(bx, y, 255, 55), "Back")) GoTo(View.Menu);
         }
 
@@ -370,6 +437,15 @@ namespace TheChain
             Text(new Rect(0, 26, vw, 56), data.chapterTitle, title, false);
             if (Btn(new Rect(20, 20, 130, 52), "Back")) { GoTo(View.Menu); showJournal = false; }
             if (Btn(new Rect(vw - 170, 20, 150, 52), "Journal")) showJournal = true;
+            DrawChapterTabs();
+
+            if (!ChapterUnlocked(chapterIdx))
+            {
+                Text(new Rect(0, 300, vw, 60), "Finish the previous chapter to open this one.", new GUIStyle(body) { alignment = TextAnchor.MiddleCenter });
+                if (showJournal) DrawJournal();
+                return;
+            }
+            if (data.freeOrder) { DrawHall(); if (showJournal) DrawJournal(); return; }
 
             int n = data.puzzles.Length;
             float gap = 18, w = Mathf.Min(220, (vw - 40 - gap * (n - 1)) / n), total = n * w + (n - 1) * gap, x0 = vw / 2 - total / 2;
@@ -398,10 +474,89 @@ namespace TheChain
                 if (Btn(new Rect(r.x + 24, r.y + 192, w - 48, 46), s.solved ? "Replay" : "Play")) OpenPuzzle(p);
                 GUI.enabled = true;
             }
-            Text(new Rect(0, 490, vw, 40), Loc.T("Stars") + ": " + totalStars + " / " + (n * 3) + "      " + Loc.T("Coins") + ": " + Save.coins, new GUIStyle(gold) { alignment = TextAnchor.MiddleCenter }, false);
-            Text(new Rect(0, 540, vw, 60), Save.Stat(data.puzzles[n - 1].id).solved ? "Chapter complete! The Lost Library awaits..." : "Solve every puzzle and find every Relic Shard for 3 stars on the Master Puzzle.", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter });
+            DrawMapFooter(totalStars, 540);
 
             if (showJournal) DrawJournal();
+        }
+
+        void DrawMapFooter(int totalStars, float y)
+        {
+            int n = data.puzzles.Length;
+            Text(new Rect(0, y - 50, vw, 40), Loc.T("Stars") + ": " + totalStars + " / " + (n * 3) + "      " + Loc.T("Coins") + ": " + Save.coins, new GUIStyle(gold) { alignment = TextAnchor.MiddleCenter }, false);
+            string msg = Save.Stat(data.puzzles[n - 1].id).solved ? data.completeText : data.goalText;
+            Text(new Rect(0, y, vw, 60), msg ?? "", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter }, false);
+        }
+
+        void DrawChapterTabs()
+        {
+            if (chapters.Length < 2) return;
+            float w = 230, gap = 14, total = chapters.Length * w + (chapters.Length - 1) * gap, x0 = vw / 2 - total / 2;
+            for (int k = 0; k < chapters.Length; k++)
+            {
+                int c = Loc.Arabic ? chapters.Length - 1 - k : k;
+                var r = new Rect(x0 + k * (w + gap), 92, w, 46);
+                string label = (string.IsNullOrEmpty(chapters[c].shortTitle) ? chapters[c].chapterTitle : chapters[c].shortTitle) + (ChapterUnlocked(c) ? "" : " (" + Loc.T("Locked") + ")");
+                var c0 = GUI.color;
+                if (c != chapterIdx) GUI.color = new Color(1, 1, 1, 0.55f);
+                if (GUI.Button(r, Loc.Shape(label), new GUIStyle(button) { fontSize = 17 })) { Sfx.Play(Sfx.Click); SetChapter(c); SaveSystem.Save(Save); }
+                GUI.color = c0;
+            }
+        }
+
+        // Free-order chapter: a plan of the temple. The shrines sit around the central gate.
+        bool hallBlocked;
+
+        void DrawHall()
+        {
+            var ps = data.puzzles;
+            string introRef = "intro|" + chapterIdx;
+            hallBlocked = !string.IsNullOrEmpty(data.intro) && !Save.journal.Contains(introRef);
+            int last = ps.Length - 1;
+            float w = 230, h = 122, cx = vw / 2, rowGap = 14;
+            float yTop = 152, yMid = yTop + h + rowGap, yBot = yMid + h + rowGap;
+            float side = 290;
+            // N, E, S, W around the centre; extra rooms (if any) are ignored by this layout.
+            var pos = new[] { new Vector2(cx, yTop), new Vector2(cx + side, yMid), new Vector2(cx, yBot), new Vector2(cx - side, yMid) };
+
+            // corridors
+            var c0 = GUI.color; GUI.color = new Color(0.72f, 0.56f, 0.25f, 0.8f);
+            GUI.DrawTexture(new Rect(cx - side, yMid + h / 2 - 2, side * 2, 4), Texture2D.whiteTexture);
+            GUI.DrawTexture(new Rect(cx - 2, yTop + h / 2, 4, yBot - yTop), Texture2D.whiteTexture);
+            GUI.color = c0;
+
+            int totalStars = 0;
+            for (int i = 0; i <= last; i++)
+            {
+                var p = i == last ? new Vector2(cx, yMid) : (i < pos.Length ? pos[i] : new Vector2(-9999, 0));
+                totalStars += Save.Stat(ps[i].id).Stars;
+                if (p.x < 0) continue;
+                HallCard(new Rect(p.x - w / 2, p.y, w, h), ps[i], Unlocked(i), i == last);
+            }
+
+            float fy = yBot + h + 70;
+            DrawMapFooter(totalStars, fy);
+
+            // The chapter's opening story, shown once and kept in the Journal.
+            if (hallBlocked && !showJournal)
+            {
+                var r = Overlay(760, 500);
+                Text(new Rect(r.x, r.y + 18, r.width, 50), data.chapterTitle, title, false);
+                Text(new Rect(r.x + 36, r.y + 84, r.width - 72, 320), data.intro, body, false);
+                if (Btn(new Rect(r.x + r.width / 2 - 100, r.yMax - 78, 200, 56), "Begin")) { AddJournal(introRef); SaveSystem.Save(Save); }
+            }
+        }
+
+        void HallCard(Rect r, PuzzleDef p, bool open, bool gate)
+        {
+            var s = Save.Stat(p.id);
+            GUI.Box(r, GUIContent.none, open ? panelStyle : new GUIStyle(panelStyle) { normal = { background = cardLockedTex } });
+            Text(new Rect(r.x + 8, r.y + 6, r.width - 16, 30), open || gate ? p.title : "? ? ?", new GUIStyle(gold) { alignment = TextAnchor.MiddleCenter, fontSize = 18 }, false);
+            GUI.Label(new Rect(r.x + 8, r.y + 34, r.width / 2 - 8, 34), Stars(s.Stars), new GUIStyle(title) { fontSize = 22, font = null });
+            if (s.solved) Text(new Rect(r.x + r.width / 2, r.y + 34, r.width / 2 - 8, 34), "SOLVED", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 14, normal = { textColor = new Color(0.5f, 0.9f, 0.5f) } });
+            else if (!open) Text(new Rect(r.x + r.width / 2, r.y + 34, r.width / 2 - 8, 34), "Sealed", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
+            GUI.enabled = open && !hallBlocked && !showJournal;
+            if (Btn(new Rect(r.x + 30, r.y + 72, r.width - 60, 40), s.solved ? "Replay" : (gate ? "Open" : "Enter"))) OpenPuzzle(p);
+            GUI.enabled = true;
         }
 
         static string Stars(int n) => new string('★', n) + new string('☆', 3 - n);
@@ -412,7 +567,7 @@ namespace TheChain
             // Top HUD
             GUI.DrawTexture(new Rect(0, 0, vw, 72), hudTex);
             GUI.DrawTexture(new Rect(0, 72, vw, 2), Look.Rounded(Build.Gold, Build.Gold, 4, 1, 1));
-            if (Btn(new Rect(14, 10, 120, 52), "Map")) { GoTo(View.Map); return; }
+            if (Btn(new Rect(14, 10, 120, 52), data.freeOrder ? "Hall" : "Map")) { GoTo(View.Map); return; }
             Text(new Rect(150, 10, vw - 640, 52), current.title, new GUIStyle(hudStyle) { alignment = Loc.Arabic ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft }, false);
             GUI.Label(new Rect(vw - 610, 10, 120, 52), Stars(s.Stars), new GUIStyle(hudStyle) { fontSize = 26, alignment = TextAnchor.MiddleCenter });
             Text(new Rect(vw - 480, 10, 150, 52), "◉ " + Save.coins, new GUIStyle(hudStyle) { alignment = TextAnchor.MiddleCenter }, false);
@@ -462,9 +617,16 @@ namespace TheChain
             if (Btn(new Rect(r.x + 30, r.yMax - 78, 190, 56), "Stay")) showSolved = false;
             if (Btn(new Rect(r.x + 235, r.yMax - 78, 190, 56), "Map")) GoTo(View.Map);
             var next = Def(current.next);
-            GUI.enabled = next != null;
-            if (Btn(new Rect(r.x + 440, r.yMax - 78, 190, 56), "Next")) OpenPuzzle(next);
-            GUI.enabled = true;
+            if (next == null && data.freeOrder && string.IsNullOrEmpty(current.outro))
+            {
+                if (Btn(new Rect(r.x + 440, r.yMax - 78, 190, 56), "To the Hall")) GoTo(View.Map);
+            }
+            else
+            {
+                GUI.enabled = next != null;
+                if (Btn(new Rect(r.x + 440, r.yMax - 78, 190, 56), "Next")) OpenPuzzle(next);
+                GUI.enabled = true;
+            }
         }
 
         void DrawOutro()

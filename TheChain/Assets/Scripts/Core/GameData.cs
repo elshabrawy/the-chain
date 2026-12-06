@@ -28,6 +28,11 @@ namespace TheChain
     public class ChapterData
     {
         public string chapterTitle;
+        public string shortTitle;    // used on the chapter tabs
+        public bool freeOrder;       // rooms open in any order; the last puzzle needs all the others
+        public string goalText;      // shown under the map while the chapter is in progress
+        public string completeText;  // shown under the map once the last puzzle is solved
+        public string intro;         // optional story shown once when the chapter is first opened
         public PuzzleDef[] puzzles;
 
         public static ChapterData Load(string resource)
@@ -54,6 +59,7 @@ namespace TheChain
     public class SaveData
     {
         public int coins = 100;
+        public int chapter = 1;
         public string currentPuzzle = "";
         public List<string> journal = new List<string>();
         public List<string> items = new List<string>();

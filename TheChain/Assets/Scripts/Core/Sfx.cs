@@ -41,6 +41,10 @@ namespace TheChain
             fx.PlayOneShot(c, volume);
         }
 
+        // Tuned wind chimes (0 = lowest). Used by the Shrine of Winds.
+        public static readonly float[] ChimeFreqs = { 523.3f, 659.3f, 784f, 1046.5f };
+        public static void Chime(int i) => Play("chime" + i);
+
         // Ambient loop per area: 0 = menu, 1.. = puzzles.
         public static void Music(int index)
         {
@@ -63,6 +67,13 @@ namespace TheChain
 
         static AudioClip Make(string name)
         {
+            if (name.StartsWith("chime") && int.TryParse(name.Substring(5), out int ci))
+            {
+                float f = ChimeFreqs[Mathf.Clamp(ci, 0, ChimeFreqs.Length - 1)];
+                var d = new float[(int)(SR * 1.6f)];
+                for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = Bell(f, t, 2.8f) * 0.3f; }
+                return Clip(name, d);
+            }
             switch (name)
             {
                 case Click:

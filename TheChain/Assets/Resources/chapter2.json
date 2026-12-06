@@ -1,0 +1,147 @@
+{
+  "chapterTitle": "Chapter 2 — The Sunken Temple",
+  "shortTitle": "II · Sunken Temple",
+  "freeOrder": true,
+  "goalText": "Enter the shrines in any order. Bring back all four parts of the Heart to open the gate.",
+  "completeText": "You escaped the Sunken Temple. The Library awaits...",
+  "intro": "The letter led you to the coast, where old stairs go down under the sea. You enter the SUNKEN TEMPLE and the entrance seals behind you.\n\nIn the great hall stands a gate carved with an empty HEART: four sockets around a cold stone. Four shrines open off the hall: Water, Fire, Earth and Wind.\n\nEach shrine hides one part of the Heart. Bring all four back to open the gate and escape.",
+  "puzzles": [
+    {
+      "id": "c2_r1_water",
+      "title": "Shrine of Water",
+      "type": "Measuring",
+      "difficulty": "Easy-Medium",
+      "intro": "This shrine is half flooded. Three stone vessels stand in the water, marked 8, 5 and 3. The big one is full.\n\nCarved above them: \"Give the scale half of the sea.\"",
+      "solution": "4",
+      "hints": [
+        "The sea is the biggest vessel. What is half of 8?",
+        "You need exactly 4 in one vessel. Fill the 5 from the 8, then use the 3 to take water away from the 5.",
+        "8→5, 5→3, 3→8, 5→3, 8→5, 5→3. The 5 now holds 4."
+      ],
+      "hintCosts": [
+        0,
+        20,
+        40
+      ],
+      "rewardCoins": 25,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "SAPPHIRE (part of the Heart) found in the Shrine of Water. It is engraved with a 4: half of the sea."
+      ],
+      "rewardItems": [
+        "gem_water"
+      ],
+      "next": ""
+    },
+    {
+      "id": "c2_r2_fire",
+      "title": "Shrine of Fire",
+      "type": "Lights",
+      "difficulty": "Medium",
+      "intro": "Five bronze braziers stand in a ring, numbered I to V. Three of them are burning.\n\nCarved on the wall: \"Five fires, one heart. Each flame wakes its neighbours.\"\n\nTouch a brazier to see what happens.",
+      "solution": "0,2,3,4",
+      "hints": [
+        "Touching a brazier changes it and the two beside it. The order you touch them does not matter.",
+        "Touching the same brazier twice undoes it, so touch each one once or not at all. Exactly one brazier stays untouched.",
+        "From the start, touch I, III, IV and V (every brazier except II)."
+      ],
+      "hintCosts": [
+        0,
+        20,
+        40
+      ],
+      "rewardCoins": 25,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "RUBY (part of the Heart) found in the Shrine of Fire. It is engraved with a 5: five fires, one heart."
+      ],
+      "rewardItems": [
+        "gem_fire"
+      ],
+      "next": ""
+    },
+    {
+      "id": "c2_r3_earth",
+      "title": "Shrine of Earth",
+      "type": "Balance",
+      "difficulty": "Medium",
+      "intro": "A great bronze balance. The right pan holds a block marked IX. In front of it, four stones sit on pedestals, carved with symbols you know: SUN, EYE, MOON and STAR.\n\nCarved on the wall: \"The symbols remember their weight. Balance the nine.\"",
+      "solution": "1,2,3",
+      "hints": [
+        "You learned in the Forgotten Temple that every symbol hides a number. Check your Journal.",
+        "Sun 7, Eye 1, Moon 3, Star 5. Which stones add up to exactly 9?",
+        "Put the Eye, Moon and Star on the pan: 1 + 3 + 5 = 9."
+      ],
+      "hintCosts": [
+        0,
+        20,
+        40
+      ],
+      "rewardCoins": 25,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "EMERALD (part of the Heart) found in the Shrine of Earth. It is engraved with a 9: the weight of the balance."
+      ],
+      "rewardItems": [
+        "gem_earth"
+      ],
+      "next": ""
+    },
+    {
+      "id": "c2_r4_wind",
+      "title": "Shrine of Winds",
+      "type": "Melody",
+      "difficulty": "Medium",
+      "intro": "Wind howls through a cracked ceiling. Four metal chimes hang from a wooden frame, numbered I to IV.\n\nCarved on the wall: \"The wind sings three times. Answer it, and it will give.\"\n\nPress Listen, watch and listen, then strike the chimes in the same order.",
+      "solution": "3 songs",
+      "hints": [
+        "Watch which chime lights up. You can play without sound.",
+        "If you lose the tune, press Listen again. Nothing is lost.",
+        "Songs: I III II, then IV II I III, then III I IV II III."
+      ],
+      "hintCosts": [
+        0,
+        20,
+        40
+      ],
+      "rewardCoins": 25,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "TOPAZ (part of the Heart) found in the Shrine of Winds. It is engraved with a 3: the wind sang three times."
+      ],
+      "rewardItems": [
+        "gem_wind"
+      ],
+      "next": ""
+    },
+    {
+      "id": "c2_final",
+      "title": "The Heart Gate",
+      "type": "Master",
+      "difficulty": "Master",
+      "intro": "You return to the great hall with four parts of the Heart. Four sockets surround the cold stone: North, East, South and West.\n\nA SUN is carved on the right of the gate, a MOON on the left. Above the gate:\n\"Where the sun is born, the smallest begins.\nFollow the sun's path, each greater than the last.\"",
+      "solution": "N:earth,E:wind,S:water,W:fire",
+      "hints": [
+        "Each part carries a number. Your Journal has all four: 3, 4, 5 and 9.",
+        "The sun is born in the East. It travels East, South, West, then North.",
+        "East Topaz (3), South Sapphire (4), West Ruby (5), North Emerald (9)."
+      ],
+      "hintCosts": [
+        0,
+        40,
+        80
+      ],
+      "rewardCoins": 100,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "The Heart is whole and the gate rose. I escaped the Sunken Temple. A new letter: \"The Library remembers what both Temples forgot.\""
+      ],
+      "rewardItems": [
+        "chapter3_key",
+        "second_link"
+      ],
+      "outro": "The four parts fall into place and the Heart burns white. The gate rises, and daylight floods the hall.\n\nYou climb out of the Sunken Temple. On the last step lies a new letter:\n\"Two chains closed. Two more are waiting.\nThe Library remembers what both Temples forgot.\"\n\nRare Artifact: THE SECOND LINK\nChapter 3 key obtained.",
+      "next": ""
+    }
+  ]
+}

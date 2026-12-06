@@ -5,6 +5,8 @@ A mobile puzzle / mystery game (Unity 6000.6.5f1, C#). Every puzzle reveals a cl
 ## Status
 Chapter 1 — The Forgotten Temple is fully playable: 5 linked puzzles plus the Master Puzzle, hints, coins, stars, Journal, auto-save, synthesized music and sound, and English and Arabic (with right-to-left support).
 
+Chapter 2 — The Sunken Temple (unlocks after Chapter 1): a central hall with four shrines (Water, Fire, Earth, Wind) played in any order. Each gives a part of the Heart gem, and the Heart Gate uses all four to escape.
+
 ## Run
 1. Open `TheChain/` in Unity Hub (6000.6.5f1).
 2. Open `Assets/Scenes/Main.unity` and press Play. The game builds its scenes at runtime.
@@ -13,8 +15,8 @@ Chapter 1 — The Forgotten Temple is fully playable: 5 linked puzzles plus the 
 Unity menu: **The Chain → Build Android APK** (output: `Builds/TheChain.apk`) or **Build & Run on Phone (USB)**.
 
 ## Layout
-- `docs/chapter1-puzzles.md` — puzzle design, solutions, hints, economy
-- `TheChain/Assets/Resources/chapter1.json`, `chapter1_ar.json` — puzzle content (EN / AR)
+- `docs/chapter1-puzzles.md`, `docs/chapter2-puzzles.md` — puzzle design, solutions, hints, economy
+- `TheChain/Assets/Resources/chapterN.json`, `chapterN_ar.json` — puzzle content per chapter (EN / AR)
 - `TheChain/Assets/Scripts/Core` — game manager, save, UI, localization, audio, visuals
 - `TheChain/Assets/Scripts/Puzzles` — one script per puzzle room
 - `tools/check.ps1` — compile check without opening Unity
