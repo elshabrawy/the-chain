@@ -57,6 +57,50 @@ namespace TheChain
             QualitySettings.shadowDistance = 30;
             Sfx.Init(this);
             ShowBackdrop();
+
+            // Store-art capture mode (desktop builds): TheChain.exe -capture <dir> [-feature]
+            var args = System.Environment.GetCommandLineArgs();
+            int ci = System.Array.IndexOf(args, "-capture");
+            if (ci >= 0 && ci + 1 < args.Length)
+            {
+                featureMode = System.Array.IndexOf(args, "-feature") >= 0;
+                StartCoroutine(CaptureStoreArt(args[ci + 1]));
+            }
+        }
+
+        bool featureMode;
+
+        System.Collections.IEnumerator CaptureStoreArt(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            var wait = new WaitForSeconds(2.5f);
+            yield return wait;
+            if (featureMode)
+            {
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "feature.png"));
+                yield return wait;
+                Application.Quit();
+                yield break;
+            }
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "01_menu.png"));
+            yield return wait;
+            for (int i = 0; i < data.puzzles.Length; i++)
+            {
+                OpenPuzzle(data.puzzles[i]);
+                showIntro = false;
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (i + 2).ToString("00") + "_" + data.puzzles[i].id + ".png"));
+                yield return wait;
+            }
+            SetLanguage("ar");
+            GoTo(View.Map);
+            yield return wait;
+            ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "09_map_arabic.png"));
+            yield return wait;
+            SetLanguage("en");
+            Sfx.MusicOn = true; Sfx.SoundOn = true;
+            Application.Quit();
         }
 
         void LoadContent()
@@ -381,6 +425,12 @@ namespace TheChain
 
         void DrawMenu()
         {
+            if (featureMode)
+            {
+                Text(new Rect(0, vh * 0.30f, vw, 120), "THE CHAIN", new GUIStyle(title) { fontSize = 110 });
+                Text(new Rect(0, vh * 0.30f + 120, vw, 60), "Connected Minds", new GUIStyle(body) { fontSize = 38, alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.9f, 0.82f, 0.62f) } });
+                return;
+            }
             Text(new Rect(0, 80, vw, 80), "THE CHAIN", new GUIStyle(title) { fontSize = 72 });
             Text(new Rect(0, 158, vw, 40), "Connected Minds", new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.8f, 0.75f, 0.6f) } });
 

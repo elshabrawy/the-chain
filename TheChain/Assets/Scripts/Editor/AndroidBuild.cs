@@ -90,6 +90,21 @@ namespace TheChain.EditorTools
         // Always-increasing build number: minutes since 2026-01-01 (fits Play's and Apple's limits).
         static int BuildNumber() => (int)(System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalMinutes;
 
+        // Windows desktop build, used to capture store screenshots.
+        public static void BuildWindows()
+        {
+            EnsureScene();
+            Configure();
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { "Assets/Scenes/Main.unity" },
+                locationPathName = Path.GetFullPath(Path.Combine(OutDir, "Windows", "TheChain.exe")),
+                target = BuildTarget.StandaloneWindows64,
+                targetGroup = BuildTargetGroup.Standalone,
+            });
+            if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded) Fail("Windows build failed");
+        }
+
         // ---------- iOS: exports an Xcode project (archived + uploaded to TestFlight on a Mac / CI) ----------
         [MenuItem("The Chain/Export iOS Xcode Project")]
         public static void BuildIos()
