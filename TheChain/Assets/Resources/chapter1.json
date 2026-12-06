@@ -1,6 +1,7 @@
 {
   "chapterTitle": "Chapter 1 — The Forgotten Temple",
   "shortTitle": "I · Forgotten Temple",
+  "explore": true,
   "freeOrder": false,
   "goalText": "Solve every puzzle and find every Relic Shard for 3 stars on the Master Puzzle.",
   "completeText": "Chapter complete! The Sunken Temple awaits...",
@@ -10,11 +11,11 @@
       "title": "The Box",
       "type": "Combination",
       "difficulty": "Tutorial",
-      "intro": "In a dusty attic you find an old wooden box. A folded letter is tucked under its strap:\n\n\"Every answer creates another question.\"\n\nBelow the words: a strange circular sigil. The box is sealed with a 3-digit lock.",
+      "intro": "In a dusty attic you find an old wooden box. A folded letter is tucked under its strap:\n\n\"Every answer creates another question.\"\n\nBelow the words: a strange circular sigil. The box is sealed with a 3-digit lock, and the attic door is locked.\n\n▲ ▼ walk, ◄ ► turn. Stand next to something and press Use.",
       "solution": "142",
       "hints": [
         "The lid seems to tell you where to begin.",
-        "Each side of the box holds a number. Count the dots.",
+        "Walk around the box. Each side holds a number: count the dots.",
         "Start at the side under the sun and go clockwise: 1, 4, 2."
       ],
       "hintCosts": [0, 20, 40],
@@ -29,12 +30,12 @@
       "title": "The First Symbol",
       "type": "ShadowMatching",
       "difficulty": "Easy",
-      "intro": "The Forgotten Temple. In the entrance hall a torch lights a single pedestal before the wall. A faint outline of a SUN glows on the stone.\n\nThree broken statue pieces lie nearby. Tap a piece to place it in the light, then turn it.",
+      "intro": "The Forgotten Temple. In the entrance hall a torch lights a single pedestal before the wall. A faint outline of a SUN glows on the stone.\n\nBroken statue pieces lie around the temple. Pick them up, place one on the pedestal in the light, then turn it.",
       "solution": "crown@90",
       "hints": [
-        "Only one of the pieces has points. The Sun needs rays.",
-        "The crown is the piece. Turn it until its spikes spread outward.",
-        "Rotate the crown to 90° (two steps)."
+        "Only one of the pieces has points. The Sun needs rays. Search the corners of the hall.",
+        "Place the stone crown on the pedestal. Turn it until its shadow spreads upward like rays.",
+        "Turn the crown twice, until its spikes point up."
       ],
       "hintCosts": [0, 20, 40],
       "rewardCoins": 20,
@@ -88,7 +89,7 @@
       "title": "The Secret Chamber",
       "type": "SymbolCode",
       "difficulty": "Hard",
-      "intro": "The Silver Key turns in a hidden lock. Behind it: a chamber whose wall holds a map of the temple.\n\nA path runs through four rooms, but each room is marked only with a number. Four stone rings wait below the map.",
+      "intro": "The Silver Key turns in a hidden lock in the hall. Behind it: a chamber whose wall holds a map of the temple.\n\nA path runs through four rooms, but each room is marked only with a number. Four stone rings wait below the map.",
       "solution": "0,1,2,3",
       "hints": [
         "You've seen these numbers before, but not as numbers. Check your Journal.",
@@ -115,8 +116,8 @@
       "solution": "5317",
       "hints": [
         "Everything you need is in your Journal. Start with the oldest page.",
-        "The lock: turn the symbols into numbers. Then restore what was broken. Then make the shape from the letter.",
-        "Lock = 5317. Use the Star Fragment. Turn each plate so its link points to the center, like the letter's sigil."
+        "The lock: turn its symbols into numbers. Then restore what was broken.",
+        "Lock = 5317. Then put the Star Fragment into the broken star."
       ],
       "hintCosts": [0, 40, 80],
       "rewardCoins": 100,

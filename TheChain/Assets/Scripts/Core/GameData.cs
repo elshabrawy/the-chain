@@ -29,6 +29,7 @@ namespace TheChain
     {
         public string chapterTitle;
         public string shortTitle;    // used on the chapter tabs
+        public bool explore;         // a walkable chapter: one level with a character, instead of separate puzzle screens
         public bool freeOrder;       // rooms open in any order; the last puzzle needs all the others
         public string goalText;      // shown under the map while the chapter is in progress
         public string completeText;  // shown under the map once the last puzzle is solved

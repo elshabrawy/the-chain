@@ -5,7 +5,7 @@ namespace TheChain
     // Boots the game in any scene, owns progress, and draws all menus/HUD.
     public class GameManager : MonoBehaviour
     {
-        enum View { Menu, Map, Puzzle, Settings }
+        enum View { Menu, Map, Puzzle, Settings, Explore }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -24,6 +24,7 @@ namespace TheChain
         CameraSway sway;
         View view = View.Menu;
         PuzzleRoom room;
+        ExploreLevel level;
         PuzzleDef current;
         Backdrop backdrop;
 
@@ -66,9 +67,34 @@ namespace TheChain
                 featureMode = System.Array.IndexOf(args, "-feature") >= 0;
                 StartCoroutine(CaptureStoreArt(args[ci + 1]));
             }
+            int ei = System.Array.IndexOf(args, "-explore-shots");
+            if (ei >= 0 && ei + 1 < args.Length) StartCoroutine(CaptureExplore(args[ei + 1]));
         }
 
         bool featureMode;
+
+        // Test mode (desktop builds): TheChain.exe -explore-shots <dir>. Walks the camera through Chapter 1's rooms.
+        System.Collections.IEnumerator CaptureExplore(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            var wait = new WaitForSeconds(2f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            Vector3[] spots = { new Vector3(-1, 0.05f, -1.5f), new Vector3(11, 0.05f, -1.5f), new Vector3(23, 0.05f, 1.5f), new Vector3(24, 0.05f, 9), new Vector3(11, 0.05f, 10), new Vector3(13, 0.05f, 19) };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var p = FindAnyObjectByType<ExplorePlayer>();
+                var cc = p.GetComponent<CharacterController>();
+                cc.enabled = false; p.transform.position = spots[i]; cc.enabled = true;
+                cam.GetComponent<FollowCam>().Snap();
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, "room" + i + ".png"));
+                yield return wait;
+            }
+            Application.Quit();
+        }
 
         System.Collections.IEnumerator CaptureStoreArt(string dir)
         {
@@ -176,10 +202,74 @@ namespace TheChain
             UpdateMasterShard();
             SaveSystem.Save(Save);
             Sfx.Play(string.IsNullOrEmpty(d.outro) ? Sfx.Solve : Sfx.Chapter);
+            if (view == View.Explore)
+            {
+                // While exploring, a solved stage is a short message; only the chapter's end stops the game.
+                if (string.IsNullOrEmpty(d.outro)) { Toast(Loc.T("Puzzle solved!") + "  +" + d.rewardCoins + " " + Loc.T("coins"), 3f); return; }
+                current = d; outroSeen = false;
+            }
             Invoke(nameof(ShowSolved), 1.4f);
         }
 
         void ShowSolved() => showSolved = true;
+
+        // ---------- Explore API (used by walkable chapters) ----------
+
+        public void GiveItem(string id) { if (!Save.items.Contains(id)) Save.items.Add(id); SaveSystem.Save(Save); }
+        public void TakeItem(string id) { Save.items.Remove(id); SaveSystem.Save(Save); }
+        public bool HasFlag(string f) => Save.items.Contains("flag:" + f);
+        public void SetFlag(string f) => GiveItem("flag:" + f);
+        public string DefTitle(string id) => Def(id)?.title ?? "";
+        public bool ModalOpen => showHint || showJournal || showSolved || overlayImage != null;
+        public void OpenJournal() => showJournal = true;
+        public void OpenHint(PuzzleDef stage) { current = stage; showHint = true; }
+        public void LeaveToMap() => GoTo(View.Map);
+        public GUIStyle HudStyle => hudStyle;
+        public GUIStyle SmallStyle => small;
+        public GUIStyle TitleStyle => title;
+        public GUIStyle ButtonStyle => button;
+
+        public void DrawHudBar()
+        {
+            GUI.DrawTexture(new Rect(0, 0, vw, 72), hudTex);
+            GUI.DrawTexture(new Rect(0, 72, vw, 2), Look.Rounded(Build.Gold, Build.Gold, 4, 1, 1));
+        }
+
+        public void StartStage(string id)
+        {
+            var d = Def(id);
+            if (d == null) return;
+            Save.currentPuzzle = id;
+            if (d.journalOnStart != null) for (int i = 0; i < d.journalOnStart.Length; i++) AddJournal(id + "|start|" + i);
+            SaveSystem.Save(Save);
+        }
+
+        void OpenExplore(int chapter)
+        {
+            CloseRoom();
+            if (backdrop != null) backdrop.gameObject.SetActive(false);
+            SetChapter(chapter);
+            SaveSystem.Save(Save);
+            sway.enabled = false;
+            level = new GameObject("Level").AddComponent<TempleLevel>();
+            level.Init(this, data, cam);
+            current = level.CurrentStage;
+            view = View.Explore;
+            fade = 1f;
+            overlayImage = null; outroSeen = false;
+            showIntro = false; showSolved = false; showHint = false; showJournal = false;
+            Sfx.Music(1 + chapterIdx * 6);
+        }
+
+        void DrawExplore()
+        {
+            if (level == null) return;
+            if (!showHint) current = level.CurrentStage;
+            level.DrawGUI(vw);
+            if (showSolved) DrawSolved();
+            if (showHint) DrawHint();
+            if (showJournal) DrawJournal();
+        }
 
         // The last puzzle of each chapter has no shard of its own: its third star needs every other shard.
         void UpdateMasterShard()
@@ -213,7 +303,7 @@ namespace TheChain
             return entryRef; // legacy plain-text entry
         }
 
-        PuzzleDef Def(string id)
+        public PuzzleDef Def(string id)
         {
             if (string.IsNullOrEmpty(id)) return null;
             foreach (var ch in chapters)
@@ -292,6 +382,11 @@ namespace TheChain
             CancelInvoke();
             if (room != null) Destroy(room.gameObject);
             room = null;
+            if (level != null) Destroy(level.gameObject);
+            level = null;
+            var fc = cam.GetComponent<FollowCam>();
+            if (fc != null) fc.enabled = false;
+            sway.enabled = true;
         }
 
         void BuyHint()
@@ -405,6 +500,7 @@ namespace TheChain
                 case View.Map: DrawMap(); break;
                 case View.Puzzle: DrawPuzzle(); break;
                 case View.Settings: DrawSettings(); break;
+                case View.Explore: DrawExplore(); break;
             }
 
             if (Time.time < toastUntil)
@@ -448,6 +544,7 @@ namespace TheChain
             var d = Def(Save.currentPuzzle) ?? chapters[0].puzzles[0];
             int c = ChapterOf(d.id);
             if (chapters[c].freeOrder && Save.Stat(d.id).solved && string.IsNullOrEmpty(d.next)) { SetChapter(c); GoTo(View.Map); return; }
+            if (chapters[c].explore) { OpenExplore(c); return; }
             OpenPuzzle(d);
         }
 
@@ -521,7 +618,7 @@ namespace TheChain
                 GUI.Label(new Rect(r.x + 10, r.y + 128, w - 20, 40), Stars(s.Stars), new GUIStyle(title) { fontSize = 30, font = null });
                 if (s.solved) Text(new Rect(r.x + 10, r.y + 166, w - 20, 24), "SOLVED", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, normal = { textColor = new Color(0.5f, 0.9f, 0.5f) } });
                 GUI.enabled = open;
-                if (Btn(new Rect(r.x + 24, r.y + 192, w - 48, 46), s.solved ? "Replay" : "Play")) OpenPuzzle(p);
+                if (Btn(new Rect(r.x + 24, r.y + 192, w - 48, 46), data.explore ? "Explore" : s.solved ? "Replay" : "Play")) { if (data.explore) OpenExplore(chapterIdx); else OpenPuzzle(p); }
                 GUI.enabled = true;
             }
             DrawMapFooter(totalStars, 540);
@@ -637,7 +734,7 @@ namespace TheChain
             if (overlayImage != null) DrawImage();
         }
 
-        Rect Overlay(float w, float h)
+        public Rect Overlay(float w, float h)
         {
             GUI.DrawTexture(new Rect(0, 0, vw, vh), dimTex);
             var r = new Rect(vw / 2 - w / 2, vh / 2 - h / 2, w, h);
@@ -667,7 +764,14 @@ namespace TheChain
             if (Btn(new Rect(r.x + 30, r.yMax - 78, 190, 56), "Stay")) showSolved = false;
             if (Btn(new Rect(r.x + 235, r.yMax - 78, 190, 56), "Map")) GoTo(View.Map);
             var next = Def(current.next);
-            if (next == null && data.freeOrder && string.IsNullOrEmpty(current.outro))
+            int nextChapter = ChapterOf(current.id) + 1;
+            if (next == null && string.IsNullOrEmpty(current.next) && nextChapter < chapters.Length && ChapterUnlocked(nextChapter)
+                && current.id == chapters[nextChapter - 1].puzzles[chapters[nextChapter - 1].puzzles.Length - 1].id)
+            {
+                // Last puzzle of a chapter: carry on into the next chapter.
+                if (Btn(new Rect(r.x + 440, r.yMax - 78, 190, 56), "Next Chapter")) { SetChapter(nextChapter); SaveSystem.Save(Save); GoTo(View.Map); }
+            }
+            else if (next == null && data.freeOrder && string.IsNullOrEmpty(current.outro))
             {
                 if (Btn(new Rect(r.x + 440, r.yMax - 78, 190, 56), "To the Hall")) GoTo(View.Map);
             }
