@@ -134,6 +134,11 @@ namespace TheChain
                 case "chain_gem_1": return "Chain Stone (1/4)";
                 case "chain_gem_2": return "Chain Stone (2/4)";
                 case "chain_gem_3": return "Chain Stone (3/4)";
+                case "chain_gem_4": return "Chain Stone (4/4)";
+                case "clapper": return "Bell Clapper";
+                case "tablet_13": return Loc.T("Stone Tablet") + " 13";
+                case "tablet_25": return Loc.T("Stone Tablet") + " 25";
+                case "tablet_49": return Loc.T("Stone Tablet") + " 49";
                 case "trowel": return "Trowel";
                 case "star_point": return "Star Point";
                 case "eye_stone": return "Eye Stone";
@@ -533,6 +538,7 @@ namespace TheChain
         }
         public void TestTap(string part) { if (inspecting == null) Debug.Log("[TEST] tap with nothing open: " + part); else inspecting.tap(part); }
         public void TestCode(string code) { if (lockDigits != null && lockSubmit(code)) lockDigits = null; }
+        public bool TestCodeOpen() => lockDigits != null;
         public void TestCloseNote() { noteText = null; }
         public void TestLens(bool on) => lensOn = on;
         public void TestCloseInspect() => CloseInspect();

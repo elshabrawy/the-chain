@@ -414,7 +414,7 @@ namespace TheChain
 
         PuzzleDef SymbolHints()
         {
-            if (Solved(Door)) return null;
+            if (Solved(Door)) return PillarHints();
             string step; string[] h;
             if (!gm.HasFlag("levers_done"))
             {

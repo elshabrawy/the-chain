@@ -70,7 +70,7 @@
       "title": "The Hidden Sequence",
       "type": "NumberSequence",
       "difficulty": "Medium",
-      "intro": "A round chamber with five pillars. Something is carved on each one. A two-digit stone dial waits on the floor.\n\nAbove it: \"Every answer creates another question.\"",
+      "intro": "A tall chamber with five pillars along the far wall. The first shows the Sun, the last a question mark, and the three between them have empty slots. A stone dial is set in the floor, and a locked chest waits beside it.\n\nBells hang on the west wall, a stone keeper stands in the corner with a clenched fist, and the floor holds a broken mosaic.",
       "solution": "97",
       "hints": [
         "The first pillar isn't a number — or is it? What do you know about the Sun?",

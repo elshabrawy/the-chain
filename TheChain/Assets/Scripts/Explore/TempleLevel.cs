@@ -169,61 +169,6 @@ namespace TheChain
 
         void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
 
-        // ================= Pillar chamber: the sequence =================
-
-        void BuildPillarChamber()
-        {
-            Room(new Vector2(24, 10), floorMat, None, None, new[] { new Gap(24, 3) }, None);
-            AddArea(Seq, new Rect(19, 6, 10, 8));
-            Look.Torch(transform, new Vector3(19.6f, 2.3f, 13.75f));
-            Look.Torch(transform, new Vector3(28.4f, 2.3f, 13.75f));
-
-            Words("\"Every answer creates another question.\"", new Vector3(24, 2.75f, 13.8f), 0.022f, new Color(0.85f, 0.72f, 0.5f));
-            string[] labels = { "", "13", "25", "49", "?" };
-            for (int i = 0; i < 5; i++)
-            {
-                float x = 20.5f + i * 1.75f;
-                Flat(PrimitiveType.Cylinder, new Vector3(x, 1.2f, 13.0f), new Vector3(0.7f, 1.2f, 0.7f), wallMat);
-                if (i == 0) Build.Sun(transform, new Vector3(x, 1.9f, 12.6f), 0.55f, goldGlow, false);
-                else Words(labels[i], new Vector3(x, 1.9f, 12.62f), 0.05f, Build.Gold);
-            }
-            Spot(new Vector3(24, 0, 12.0f), "Examine the pillars", () => ShowNote("Five Pillars",
-                "Five pillars, carved in order:\n\nthe Sun   ·   13   ·   25   ·   49   ·   ?"), 1.2f, 2.6f);
-
-            // Floor dial
-            var dial = Flat(PrimitiveType.Cylinder, new Vector3(24, 0.03f, 9.6f), new Vector3(1.4f, 0.03f, 1.4f), Look.Stone(new Color(0.55f, 0.5f, 0.42f)));
-            Words("? ?", new Vector3(24, 0.07f, 9.6f), 0.03f, Build.Gold, new Vector3(90, 0, 0));
-            Use(dial, "Turn the floor dial", () =>
-            {
-                if (Solved(Seq)) { gm.Toast("The dial is locked at 97."); return; }
-                AskCode("Floor Dial", 2, code =>
-                {
-                    if (code != "97") { Wrong(Seq, code == "00" ? "The dial will not turn to zero." : "The chain breaks after 49."); return false; }
-                    OpenChest(false);
-                    gm.SolvePuzzle(Seq);
-                    gm.Toast("The chest opens. Inside: the SILVER KEY. \"Open what remembers.\"", 4f);
-                    return true;
-                });
-            }, 1.3f, 0.6f);
-
-            // Chest
-            Cube(new Vector3(21, 0.3f, 9), new Vector3(0.9f, 0.6f, 0.6f), woodMat);
-            chestLid = new GameObject("ChestLid").transform;
-            chestLid.SetParent(transform, false);
-            chestLid.localPosition = new Vector3(21, 0.6f, 9.3f);
-            NoColliders(Build.Prim(PrimitiveType.Cube, chestLid, new Vector3(0, 0.05f, -0.3f), new Vector3(0.94f, 0.1f, 0.64f), woodMat));
-            Spot(new Vector3(21, 0, 8.2f), "Open the chest", () => gm.Toast(Solved(Seq) ? "The chest is empty now." : "The chest is locked tight. Something else must open it."), 0.9f, 1.0f);
-
-            Shard(Seq, new Vector3(28.5f, 0.3f, 13.4f));
-            if (Solved(Seq)) OpenChest(true);
-        }
-
-        void OpenChest(bool instant)
-        {
-            chestLid.localEulerAngles = new Vector3(-100, 0, 0);
-            if (!instant) Sfx.Play(Sfx.Turn);
-        }
-
         // ================= Map chamber: the rings =================
 
         void BuildMapChamber()
@@ -383,6 +328,9 @@ namespace TheChain
                 case "chain_gem_1": return "Part 1 of the Chain Stone. It glows faintly. Three more parts must be somewhere.";
                 case "chain_gem_2": return "Part 2 of the Chain Stone. It fits against part 1 like a puzzle piece.";
                 case "chain_gem_3": return "Part 3 of the Chain Stone. Only one part is still missing.";
+                case "chain_gem_4": return "The last part of the Chain Stone. All four parts fit together.";
+                case "clapper": return "A small bronze ball on a hook. It belongs inside a bell.";
+                case "tablet_13": case "tablet_25": case "tablet_49": return "A stone tablet with a number carved on it. It fits a slot in a pillar.";
                 case "trowel": return "A small digging trowel.";
                 case "star_point": return "A broken point of a stone star.";
                 case "eye_stone": return "A round blue stone. Light moves inside it.";

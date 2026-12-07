@@ -75,6 +75,8 @@ namespace TheChain
             if (hi >= 0 && hi + 1 < args.Length) StartCoroutine(HallTest(args[hi + 1]));
             int si = System.Array.IndexOf(args, "-symbol-test");
             if (si >= 0 && si + 1 < args.Length) StartCoroutine(SymbolTest(args[si + 1]));
+            int pi = System.Array.IndexOf(args, "-pillar-test");
+            if (pi >= 0 && pi + 1 < args.Length) StartCoroutine(PillarTest(args[pi + 1]));
         }
 
         bool featureMode;
@@ -163,6 +165,99 @@ namespace TheChain
             lv.TestMoveTo(new Vector3(24, 0.05f, 3.6f));
             lv.TestUse("Take: Chain Stone (3/4)");
             Check("gem part 3", HasItem("chain_gem_3"));
+            Application.Quit();
+        }
+
+        // Test mode (desktop builds): TheChain.exe -pillar-test <dir>. Plays the pillar chamber from a save where the door is open.
+        System.Collections.IEnumerator PillarTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            foreach (var id in new[] { "c1_p0_box", "c1_p1_shadow", "c1_p2_door" }) Save.Stat(id).solved = true;
+            SetFlag("g1");
+            var wait = new WaitForSeconds(1.5f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            int n = 0;
+            System.Collections.IEnumerator Shot(string name)
+            {
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"), ShotScale);
+                yield return new WaitForSeconds(0.4f);
+            }
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            var lv = level;
+            const string seq = "c1_p3_sequence";
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, 8));
+            yield return Shot("room");
+            lv.TestMoveTo(new Vector3(24, 0.05f, 14.6f));
+            lv.TestUse("Turn the floor dial");
+            Check("dial dead before the pillars", !lv.TestCodeOpen());
+
+            lv.TestMoveTo(new Vector3(27.8f, 0.05f, 9.4f));
+            lv.TestUse("Look closer: East Wall");
+            lv.TestTap("Brick");
+            Check("plain brick does nothing", !HasFlag("brick_out"));
+            lv.TestTap("LooseBrick");
+            lv.TestTap("Tablet13"); lv.TestTap("Clapper");
+            Check("tablet 13 and clapper", HasItem("tablet_13") && HasItem("clapper"));
+            yield return Shot("brick");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(20.6f, 0.05f, 11.6f));
+            lv.TestUse("Look closer: Bells");
+            lv.TestTap("Bell1");
+            Check("clapper fitted", HasFlag("clapper_fitted"));
+            lv.TestTap("Bell0"); lv.TestTap("Bell1"); lv.TestTap("Bell2");
+            Check("wrong bell order", !HasFlag("bells_done"));
+            lv.TestTap("Bell1"); lv.TestTap("Bell2"); lv.TestTap("Bell0");
+            Check("big, small, middle", HasFlag("bells_done"));
+            yield return Shot("bells");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(26.6f, 0.05f, 15.4f));
+            lv.TestUse("Look closer: Keeper");
+            lv.TestTap("Tablet25");
+            Check("tablet 25", HasItem("tablet_25"));
+            yield return Shot("keeper");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, 9.7f));
+            lv.TestUse("Look closer: Mosaic");
+            // starting turns {1,2,3,1}: tile 0 needs 3, tile 1 needs 2, tile 2 needs 1, tile 3 needs 3
+            int[] need = { 3, 2, 1, 3 };
+            for (int t = 0; t < 4; t++) for (int k = 0; k < need[t]; k++) { if (t == 3 && k == 2) Check("mosaic not done early", !HasFlag("mosaic_done")); lv.TestTap("Mosaic" + t); }
+            Check("mosaic done", HasFlag("mosaic_done"));
+            lv.TestTap("Tablet49");
+            Check("tablet 49", HasItem("tablet_49"));
+            yield return Shot("mosaic");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, 17.2f));
+            lv.TestUse("Look closer: Pillars");
+            lv.TestTap("Slot0"); lv.TestChoose("tablet_25");
+            lv.TestTap("Slot1"); lv.TestChoose("tablet_13");
+            lv.TestTap("Slot2"); lv.TestChoose("tablet_49");
+            Check("wrong order stays dark", !HasFlag("pillars_lit"));
+            lv.TestTap("Slot0"); lv.TestTap("Slot1");
+            lv.TestTap("Slot0"); lv.TestChoose("tablet_13");
+            lv.TestTap("Slot1"); lv.TestChoose("tablet_25");
+            Check("pillars lit", HasFlag("pillars_lit"));
+            yield return Shot("pillars");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, 14.6f));
+            lv.TestUse("Turn the floor dial"); lv.TestCode("98");
+            Check("98 rejected", !Save.Stat(seq).solved);
+            lv.TestUse("Turn the floor dial"); lv.TestCode("97");
+            Check("97 solves it", Save.Stat(seq).solved && HasItem("silver_key"));
+            lv.TestMoveTo(new Vector3(21, 0.05f, 14.4f));
+            yield return Shot("chest");
+            lv.TestUse("Take: Chain Stone (4/4)");
+            Check("gem part 4", HasItem("chain_gem_4"));
             Application.Quit();
         }
 
