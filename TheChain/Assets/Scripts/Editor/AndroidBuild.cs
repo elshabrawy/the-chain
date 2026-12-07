@@ -11,7 +11,7 @@ namespace TheChain.EditorTools
     public static class AndroidBuild
     {
         public const string AppId = "com.shebotech.thechain";
-        const string Version = "0.1.0";
+        const string Version = "1.0";
         const string OutDir = "../Builds";
         // Signing file lives OUTSIDE the repo. CI can use env vars instead (see ApplySigning).
         const string SigningFile = "../../the-chain-signing/signing.json";

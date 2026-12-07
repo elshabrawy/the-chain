@@ -80,6 +80,9 @@ namespace TheChain
         bool featureMode;
 
         // Test mode (desktop builds): TheChain.exe -symbol-test <dir>. Plays the symbol chamber from a save where the hall is done.
+        // -shot-scale N renders test screenshots N times bigger than the window (for store screenshots).
+        static int ShotScale { get { var a = System.Environment.GetCommandLineArgs(); int i = System.Array.IndexOf(a, "-shot-scale"); return i >= 0 && i + 1 < a.Length ? int.Parse(a[i + 1]) : 1; } }
+
         System.Collections.IEnumerator SymbolTest(string dir)
         {
             System.IO.Directory.CreateDirectory(dir);
@@ -94,7 +97,7 @@ namespace TheChain
             System.Collections.IEnumerator Shot(string name)
             {
                 yield return wait;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"), ShotScale);
                 yield return new WaitForSeconds(0.4f);
             }
             void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
@@ -178,7 +181,7 @@ namespace TheChain
             System.Collections.IEnumerator Shot(string name)
             {
                 yield return wait;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"), ShotScale);
                 yield return new WaitForSeconds(0.4f);
             }
             void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
@@ -260,7 +263,7 @@ namespace TheChain
             System.Collections.IEnumerator Shot(string name)
             {
                 yield return wait;
-                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"), ShotScale);
                 yield return new WaitForSeconds(0.4f);
             }
             void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
