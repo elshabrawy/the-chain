@@ -69,9 +69,92 @@ namespace TheChain
             }
             int ei = System.Array.IndexOf(args, "-explore-shots");
             if (ei >= 0 && ei + 1 < args.Length) StartCoroutine(CaptureExplore(args[ei + 1]));
+            int ai = System.Array.IndexOf(args, "-attic-test");
+            if (ai >= 0 && ai + 1 < args.Length) StartCoroutine(AtticTest(args[ai + 1]));
         }
 
         bool featureMode;
+
+        // Test mode (desktop builds): TheChain.exe -attic-test <dir>. Plays the whole attic from a fresh save.
+        System.Collections.IEnumerator AtticTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            var wait = new WaitForSeconds(1.5f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            int n = 0;
+            System.Collections.IEnumerator Shot(string name)
+            {
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                yield return new WaitForSeconds(0.4f);
+            }
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            var lv = level;
+
+            yield return Shot("attic");
+            lv.TestUse("Search the coat"); lv.TestUse("Lift the rug corner");
+            lv.TestUse("Look closer: Bookshelf"); lv.TestTap("Vase");
+            Check("three gears", HasItem("gear_1") && HasItem("gear_2") && HasItem("gear_3"));
+            yield return Shot("shelf");
+            lv.TestTap("Book_Red"); lv.TestTap("Book_Blue"); lv.TestTap("Book_Green"); lv.TestTap("Book_Yellow");
+            Check("wrong book order rejected", !HasFlag("books"));
+            foreach (var b in new[] { "Book_Blue", "Book_Yellow", "Book_Red", "Book_Green" }) lv.TestTap(b);
+            Check("books open the compartment", HasFlag("books"));
+            yield return Shot("compartment");
+            lv.TestTap("Lens");
+            Check("lens taken", HasItem("lens"));
+            lv.TestCloseInspect();
+
+            lv.TestUse("Look closer: Desk");
+            lv.TestTap("Drawer");
+            Check("drawer locked without key", !HasFlag("drawer_open"));
+            lv.TestCloseNote();
+            lv.TestLens(true); lv.TestTap("Letter");
+            Check("lens reveals the letter", HasFlag("lens_letter"));
+            yield return Shot("letter_lens");
+            lv.TestCloseNote(); lv.TestLens(false); lv.TestCloseInspect();
+
+            lv.TestUse("Look closer: Clock");
+            lv.TestTap("GearPlate");
+            Check("gears fitted", HasFlag("gears_in"));
+            for (int i = 0; i < 4; i++) lv.TestTap("HourKnob");
+            lv.TestTap("MinuteKnob"); lv.TestTap("MinuteKnob");
+            Check("clock opens at 4:10", HasFlag("clock_open"));
+            yield return Shot("clock");
+            lv.TestTap("BrassKey");
+            Check("brass key", HasItem("brass_key"));
+            lv.TestCloseInspect();
+
+            lv.TestUse("Look closer: Desk");
+            lv.TestTap("Drawer"); lv.TestTap("SunDisc");
+            Check("drawer opened, sun disc taken", HasFlag("drawer_open") && HasItem("sun_disc"));
+            yield return Shot("drawer");
+            lv.TestCloseInspect();
+
+            lv.TestUse("Look closer: Old Box");
+            lv.TestTap("DiscSlot");
+            Check("disc placed", HasFlag("disc_placed"));
+            yield return Shot("box_south");
+            lv.TestView(1);
+            yield return Shot("box_east");
+            lv.TestTap("Padlock"); lv.TestCode("999");
+            Check("wrong code rejected", !Save.Stat("c1_p0_box").solved);
+            lv.TestCode("142");
+            Check("box solved", Save.Stat("c1_p0_box").solved);
+            lv.TestView(0);
+            yield return Shot("box_open");
+            lv.TestTap("Gem"); lv.TestTap("BronzeKey");
+            Check("gem part and bronze key", HasItem("chain_gem_1") && HasItem("bronze_key"));
+            lv.TestCloseInspect();
+            lv.TestUse("Open the door");
+            Check("attic door opened", HasFlag("g1"));
+            yield return Shot("done");
+            Application.Quit();
+        }
 
         // Test mode (desktop builds): TheChain.exe -explore-shots <dir>. Walks the camera through Chapter 1's rooms.
         System.Collections.IEnumerator CaptureExplore(string dir)
@@ -397,6 +480,9 @@ namespace TheChain
             if (Save.coins < cost) { Toast("Not enough coins."); return; }
             Save.coins -= cost;
             s.hintLevel++;
+            // A hint for one step of a room counts against the whole room's "no hints" star.
+            int dot = current.id.IndexOf('.');
+            if (dot > 0) { var parent = Save.Stat(current.id.Substring(0, dot)); parent.hintLevel = Mathf.Max(parent.hintLevel, 1); }
             SaveSystem.Save(Save);
             Sfx.Play(Sfx.Hint);
         }

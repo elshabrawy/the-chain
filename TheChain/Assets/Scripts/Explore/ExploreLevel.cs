@@ -4,14 +4,15 @@ using UnityEngine;
 
 namespace TheChain
 {
-    // A chapter you walk through: the player moves with arrows, uses things nearby,
-    // picks up items, reads notes and enters codes. Each puzzle in the chapter's JSON is one stage.
+    // A chapter you walk through in first person. A round joystick moves and turns, dragging the screen looks around,
+    // tapping a thing uses it. Furniture can be inspected up close ("zoom in"), where taps work on its parts.
+    // Each puzzle in the chapter's JSON is one stage; a stage can hold many steps.
     public abstract class ExploreLevel : MonoBehaviour
     {
         protected GameManager gm;
         protected ChapterData chapter;
         protected ExplorePlayer player;
-        Camera cam;
+        protected Camera cam;
         FollowCam follow;
 
         readonly List<Interactable> interactables = new List<Interactable>();
@@ -31,7 +32,7 @@ namespace TheChain
         string chooseTitle; List<string> chooseItems; Action<string> choosePick;
 
         const float RefHeight = 720f;
-        float vw;
+        float vw = 1280, scale = 1;
 
         public void Init(GameManager g, ChapterData ch, Camera c)
         {
@@ -40,6 +41,7 @@ namespace TheChain
             follow = cam.gameObject.GetComponent<FollowCam>() ?? cam.gameObject.AddComponent<FollowCam>();
             follow.enabled = true;
             follow.target = player.transform;
+            follow.inspecting = false;
             follow.Snap();
             foreach (var tm in GetComponentsInChildren<TextMesh>(true))
             {
@@ -47,13 +49,13 @@ namespace TheChain
                 var a = areas.Find(x => x.bounds.Contains(new Vector2(p.x, p.z)));
                 roomTexts.Add(new KeyValuePair<Renderer, Area>(tm.GetComponent<Renderer>(), a));
             }
-            marker = Build.Prim(PrimitiveType.Sphere, transform, Vector3.zero, Vector3.one * 0.14f, Build.Glow(Build.Gold, 2.5f), name: "Marker").transform;
+            marker = Build.Prim(PrimitiveType.Sphere, transform, Vector3.zero, Vector3.one * 0.12f, Build.Glow(Build.Gold, 2.5f), name: "Marker").transform;
             Destroy(marker.GetComponent<Collider>());
         }
 
         void OnDestroy()
         {
-            if (follow != null) follow.enabled = false;
+            if (follow != null) { follow.inspecting = false; follow.enabled = false; }
         }
 
         protected abstract void BuildLevel();
@@ -81,19 +83,24 @@ namespace TheChain
 
         protected void AddArea(string stageId, Rect xzBounds) => areas.Add(new Area { stageId = stageId, bounds = xzBounds });
 
-        // A pickup: tap "Take" to put it in the bag.
+        // A pickup: use it to put it in the bag.
         protected Interactable Pickup(GameObject go, string item, string message)
         {
             Interactable it = null;
             it = Use(go, Loc.T("Take:") + " " + Loc.T(ItemName(item)), () =>
             {
-                gm.GiveItem(item);
-                gm.Toast(message ?? Loc.T("You take the") + " " + Loc.T(ItemName(item)) + ".");
-                Sfx.Play(Sfx.Shard, 0.6f);
+                Take(item, message);
                 it.on = false;
                 go.SetActive(false);
             }, 1.3f, 0.6f);
             return it;
+        }
+
+        protected void Take(string item, string message)
+        {
+            gm.GiveItem(item);
+            gm.Toast(message ?? Loc.T("You take the") + " " + Loc.T(ItemName(item)) + ".");
+            Sfx.Play(Sfx.Shard, 0.6f);
         }
 
         protected GameObject Shard(string stageId, Vector3 pos)
@@ -111,14 +118,19 @@ namespace TheChain
 
         public static string ItemName(string item)
         {
+            if (item.StartsWith("gear_")) return "Brass Gear";
             switch (item)
             {
                 case "bronze_key": return "Bronze Key";
                 case "silver_key": return "Silver Key";
+                case "brass_key": return "Brass Key";
                 case "star_fragment": return "Star Fragment";
                 case "crown_piece": return "Stone Crown";
                 case "hand_piece": return "Stone Hand";
                 case "bowl_piece": return "Stone Bowl";
+                case "lens": return "Lens";
+                case "sun_disc": return "Sun Disc";
+                case "chain_gem_1": return "Chain Stone (1/4)";
                 case "chapter2_key": return "Chapter 2 Key";
                 case "first_link": return "The First Link";
                 default: return item;
@@ -154,9 +166,54 @@ namespace TheChain
 
         bool Busy => noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
 
+        // ---------- Inspecting (zoomed in on one object) ----------
+
+        protected class Inspect
+        {
+            public string title;
+            public Vector3[] eyes;       // camera positions, one per view
+            public Vector3[] looks;      // what each view looks at
+            public Action<string> tap;   // name of the tapped part
+            public int view;
+        }
+
+        protected Inspect inspecting;
+        protected bool lensOn;
+        readonly List<Renderer> lensOnly = new List<Renderer>();
+
+        protected void OpenInspect(Inspect i)
+        {
+            inspecting = i;
+            i.view = 0;
+            follow.inspecting = true;
+            SetView(0);
+            Sfx.Play(Sfx.Click, 0.6f);
+        }
+
+        protected void CloseInspect()
+        {
+            inspecting = null;
+            lensOn = false;
+            follow.inspecting = false;
+        }
+
+        protected void SetView(int v)
+        {
+            var i = inspecting;
+            i.view = (v + i.eyes.Length) % i.eyes.Length;
+            follow.iPos = i.eyes[i.view];
+            follow.iLook = i.looks[i.view];
+        }
+
+        // Marks only visible through the lens, while inspecting.
+        protected void LensOnly(GameObject g)
+        {
+            foreach (var r in g.GetComponentsInChildren<Renderer>()) { lensOnly.Add(r); r.enabled = false; }
+        }
+
         // ---------- Stage tracking ----------
 
-        // The first unsolved stage, in chapter order. Hints are for this one.
+        // The first unsolved stage, in chapter order.
         public PuzzleDef CurrentStage
         {
             get
@@ -166,27 +223,134 @@ namespace TheChain
             }
         }
 
-        string AreaTitle => currentArea == null ? chapter.shortTitle : gm.DefTitle(currentArea.stageId);
+        // Rooms with several steps give hints for the step the player is on.
+        protected virtual PuzzleDef StepHints() => null;
 
-        // ---------- Update: movement and the nearest usable thing ----------
+        string AreaTitle => inspecting != null ? Loc.T(inspecting.title) : currentArea == null ? chapter.shortTitle : gm.DefTitle(currentArea.stageId);
+
+        // ---------- Input ----------
+
+        enum Role { None, Stick, Look, Ui }
+        class Pointer { public Role role; public Vector2 start, last; public float t0; public bool dragged; }
+        readonly Dictionary<int, Pointer> pointers = new Dictionary<int, Pointer>();
+        Vector2 stick;           // -1..1, from the round joystick
+
+        const float StickR = 85f;
+        Vector2 StickCenter => new Vector2(40 + StickR + 25, RefHeight - 40 - StickR - 25);
+        Rect UseRect => new Rect(vw - 230, RefHeight - 200, 190, 150);
+
+        Vector2 ToVirtual(Vector2 screen) => new Vector2(screen.x / scale, (Screen.height - screen.y) / scale);
+
+        bool OverUi(Vector2 v)
+        {
+            if (v.y < 80) return true;                                       // top bar
+            if (near != null && inspecting == null && UseRect.Contains(v)) return true;
+            if (v.y > RefHeight - 90 && Mathf.Abs(v.x - vw / 2) < BagWidth / 2 + 20) return true; // bag
+            if (inspecting != null && v.y > RefHeight - 110) return true;    // inspect controls
+            if (inspecting != null && v.y > RefHeight - 200 && Mathf.Abs(v.x - vw / 2) < BagWidth / 2 + 20) return true; // bag while inspecting
+            return false;
+        }
+
+        void PointerDown(int id, Vector2 screen)
+        {
+            var v = ToVirtual(screen);
+            var p = new Pointer { start = v, last = v, t0 = Time.time };
+            if (Busy || OverUi(v)) p.role = Role.Ui;
+            else if (inspecting == null && (v - StickCenter).magnitude < StickR * 1.4f) p.role = Role.Stick;
+            else p.role = Role.Look;
+            pointers[id] = p;
+            if (p.role == Role.Stick) UpdateStick(v);
+        }
+
+        void PointerMove(int id, Vector2 screen)
+        {
+            if (!pointers.TryGetValue(id, out var p)) return;
+            var v = ToVirtual(screen);
+            if (p.role == Role.Stick) UpdateStick(v);
+            else if (p.role == Role.Look && !Busy)
+            {
+                if ((v - p.start).magnitude > 14) p.dragged = true;
+                if (p.dragged && inspecting == null)
+                {
+                    var d = v - p.last;
+                    player.Turn(d.x * 0.3f);
+                    follow.pitch = Mathf.Clamp(follow.pitch + d.y * 0.2f, -35f, 65f);
+                }
+            }
+            p.last = v;
+        }
+
+        void PointerUp(int id, Vector2 screen)
+        {
+            if (!pointers.TryGetValue(id, out var p)) return;
+            pointers.Remove(id);
+            if (p.role == Role.Stick) stick = Vector2.zero;
+            else if (p.role == Role.Look && !p.dragged && Time.time - p.t0 < 0.5f && !Busy) Tap(screen);
+        }
+
+        void UpdateStick(Vector2 v)
+        {
+            var d = v - StickCenter;
+            d.y = -d.y;
+            stick = Vector2.ClampMagnitude(d / StickR, 1f);
+        }
+
+        void ReadPointers()
+        {
+            if (Input.touchCount > 0)
+            {
+                for (int i = 0; i < Input.touchCount; i++)
+                {
+                    var t = Input.GetTouch(i);
+                    if (t.phase == TouchPhase.Began) PointerDown(t.fingerId, t.position);
+                    else if (t.phase == TouchPhase.Moved || t.phase == TouchPhase.Stationary) PointerMove(t.fingerId, t.position);
+                    else PointerUp(t.fingerId, t.position);
+                }
+                return;
+            }
+            if (Input.GetMouseButtonDown(0)) PointerDown(-1, Input.mousePosition);
+            else if (Input.GetMouseButton(0)) PointerMove(-1, Input.mousePosition);
+            else if (Input.GetMouseButtonUp(0)) PointerUp(-1, Input.mousePosition);
+        }
+
+        // A quick tap on the world: use what was tapped (walking), or a part of the inspected object.
+        void Tap(Vector2 screen)
+        {
+            var ray = cam.ScreenPointToRay(screen);
+            if (!Physics.Raycast(ray, out var hit, 30f)) return;
+            if (inspecting != null) { inspecting.tap?.Invoke(hit.collider.name); return; }
+            var it = hit.collider.GetComponentInParent<Interactable>();
+            // Tapping furniture that has no use of its own: use the thing the player is standing at, if it's that piece.
+            if ((it == null || !it.on) && near != null && (hit.point - near.transform.position).magnitude < 2.5f) it = near;
+            if (it == null || !it.on) return;
+            var d = it.transform.position - player.transform.position; d.y = 0;
+            if (d.magnitude > it.range + 1.2f) { gm.Toast("Move closer."); return; }
+            Sfx.Play(Sfx.Click, 0.6f);
+            it.use();
+        }
+
+        // ---------- Update ----------
 
         void Update()
         {
-            float s = Screen.height / RefHeight;
-            vw = Screen.width / s;
+            scale = Screen.height / RefHeight;
+            vw = Screen.width / scale;
+            ReadPointers();
 
             Vector2 move = Vector2.zero;
-            if (!Busy)
+            if (!Busy && inspecting == null)
             {
                 if (Input.GetKey(KeyCode.LeftArrow) || Input.GetKey(KeyCode.A)) move.x -= 1;
                 if (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D)) move.x += 1;
                 if (Input.GetKey(KeyCode.UpArrow) || Input.GetKey(KeyCode.W)) move.y += 1;
                 if (Input.GetKey(KeyCode.DownArrow) || Input.GetKey(KeyCode.S)) move.y -= 1;
-                move += PadInput(s);
+                move += stick;
             }
+            else stick = Vector2.zero;
             player.input = Vector2.ClampMagnitude(move, 1f);
 
             foreach (var rt in roomTexts) if (rt.Key != null) rt.Key.enabled = rt.Value == null || rt.Value == currentArea;
+            foreach (var r in lensOnly) if (r != null) r.enabled = lensOn && inspecting != null;
 
             // The room we're in: show its story the first time.
             var pp = new Vector2(player.transform.position.x, player.transform.position.z);
@@ -200,23 +364,24 @@ namespace TheChain
             // Nearest usable thing, favouring what the player faces.
             near = null;
             float best = float.MaxValue;
-            if (!Busy)
+            if (!Busy && inspecting == null)
                 foreach (var i in interactables)
                 {
                     if (i == null || !i.on || !i.gameObject.activeInHierarchy) continue;
                     var d = i.transform.position - player.transform.position; d.y = 0;
                     float dist = d.magnitude;
                     if (dist > i.range) continue;
-                    float score = dist - 0.6f * Vector3.Dot(player.Forward, d.normalized);
+                    float score = dist - 0.8f * Vector3.Dot(player.Forward, d.normalized);
                     if (score < best) { best = score; near = i; }
                 }
 
             marker.gameObject.SetActive(near != null);
             if (near != null)
-                marker.position = near.transform.position + Vector3.up * (near.markerHeight + Mathf.Sin(Time.time * 4f) * 0.06f);
+                marker.position = near.transform.position + Vector3.up * (near.markerHeight + Mathf.Sin(Time.time * 4f) * 0.05f);
 
             if (near != null && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 DoUse();
+            if (inspecting != null && !Busy && Input.GetKeyDown(KeyCode.Escape)) CloseInspect();
         }
 
         void DoUse()
@@ -240,78 +405,59 @@ namespace TheChain
             }
         }
 
-        // ---------- On-screen arrows (held) ----------
-
-        Rect PadRect(int dir)
-        {
-            // 0 up, 1 down, 2 left, 3 right, around a centre at bottom-left
-            float size = 84, cx = 40 + size * 1.5f, cy = RefHeight - 40 - size * 1.5f;
-            switch (dir)
-            {
-                case 0: return new Rect(cx - size / 2, cy - size * 1.5f, size, size);
-                case 1: return new Rect(cx - size / 2, cy + size * 0.5f, size, size);
-                case 2: return new Rect(cx - size * 1.5f, cy - size / 2, size, size);
-                default: return new Rect(cx + size * 0.5f, cy - size / 2, size, size);
-            }
-        }
-
-        Rect PadArea => new Rect(PadRect(2).x, PadRect(0).y, PadRect(3).xMax - PadRect(2).x, PadRect(1).yMax - PadRect(0).y);
-
-        // Touches (and a held mouse) on the arrow pad steer like a joystick.
-        Vector2 PadInput(float s)
-        {
-            var area = PadArea;
-            Vector2 c = area.center;
-            Vector2 result = Vector2.zero;
-            void Check(Vector2 screen)
-            {
-                var v = new Vector2(screen.x / s, (Screen.height - screen.y) / s);
-                var grow = new Rect(area.x - 30, area.y - 30, area.width + 60, area.height + 60);
-                if (!grow.Contains(v)) return;
-                var d = new Vector2(v.x - c.x, c.y - v.y) / (area.width * 0.3f);
-                if (d.magnitude < 0.25f) return;
-                result += Vector2.ClampMagnitude(d, 1f);
-            }
-            for (int i = 0; i < Input.touchCount; i++)
-            {
-                var t = Input.GetTouch(i);
-                if (t.phase != TouchPhase.Ended && t.phase != TouchPhase.Canceled) Check(t.position);
-            }
-            if (Input.touchCount == 0 && Input.GetMouseButton(0)) Check(Input.mousePosition);
-            return result;
-        }
-
         // ---------- GUI ----------
+
+        static Texture2D circleTex, knobTex, lensTex;
 
         public void DrawGUI(float vwidth)
         {
             vw = vwidth;
             float vh = RefHeight;
 
+            if (lensOn && inspecting != null)
+            {
+                if (lensTex == null) lensTex = MakeLensTexture();
+                GUI.DrawTexture(new Rect(0, 0, vw, vh), lensTex, ScaleMode.StretchToFill);
+            }
+
             // Top bar
             gm.DrawHudBar();
-            if (gm.Btn(new Rect(14, 10, 120, 52), "Map")) { gm.LeaveToMap(); return; }
+            if (inspecting != null) { if (gm.Btn(new Rect(14, 10, 120, 52), "Back")) CloseInspect(); }
+            else if (gm.Btn(new Rect(14, 10, 120, 52), "Map")) { gm.LeaveToMap(); return; }
             gm.Text(new Rect(150, 10, vw - 640, 52), AreaTitle, new GUIStyle(gm.HudStyle) { alignment = Loc.Arabic ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft }, false);
             gm.Text(new Rect(vw - 480, 10, 150, 52), "◉ " + gm.Save.coins, new GUIStyle(gm.HudStyle) { alignment = TextAnchor.MiddleCenter }, false);
             if (gm.Btn(new Rect(vw - 320, 10, 145, 52), "Journal")) gm.OpenJournal();
-            if (gm.Btn(new Rect(vw - 165, 10, 150, 52), "Hint")) gm.OpenHint(CurrentStage);
+            if (gm.Btn(new Rect(vw - 165, 10, 150, 52), "Hint")) gm.OpenHint(StepHints() ?? CurrentStage);
 
-            // Arrow pad
-            string[] arrows = { "▲", "▼", "◄", "►" };
-            var c0 = GUI.color;
-            GUI.color = new Color(1, 1, 1, 0.75f);
-            for (int d = 0; d < 4; d++) GUI.Box(PadRect(d), arrows[d], gm.ButtonStyle);
-            GUI.color = c0;
-
-            // Use button
-            var useRect = new Rect(vw - 230, vh - 200, 190, 150);
-            if (near != null && !Busy)
+            if (inspecting == null)
             {
-                gm.Text(new Rect(vw - 520, vh - 250, 480, 40), near.prompt, new GUIStyle(gm.BodyStyle) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, true);
-                if (gm.Btn(useRect, "Use")) DoUse();
+                // Round joystick: push up to walk, sideways to turn.
+                if (circleTex == null) { circleTex = Look.Rounded(new Color(0.06f, 0.09f, 0.17f, 0.55f), Build.Gold, 128, 63, 3); knobTex = Look.Rounded(new Color(0.85f, 0.68f, 0.3f, 0.85f), new Color(1f, 0.9f, 0.6f), 64, 31, 2); }
+                var c = StickCenter;
+                GUI.DrawTexture(new Rect(c.x - StickR, c.y - StickR, StickR * 2, StickR * 2), circleTex);
+                var k = c + new Vector2(stick.x, -stick.y) * StickR * 0.7f;
+                GUI.DrawTexture(new Rect(k.x - 34, k.y - 34, 68, 68), knobTex);
+
+                if (near != null && !Busy)
+                {
+                    gm.Text(new Rect(vw - 560, vh - 250, 520, 40), near.prompt, new GUIStyle(gm.BodyStyle) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, true);
+                    if (gm.Btn(UseRect, "Use")) DoUse();
+                }
+                else if (!Busy)
+                    gm.Text(new Rect(vw - 560, vh - 160, 520, 30), "Drag to look around. Tap things to use them.", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleRight });
+            }
+            else
+            {
+                // Inspect controls
+                if (inspecting.eyes.Length > 1)
+                {
+                    if (gm.Btn(new Rect(30, vh - 96, 90, 70), "◄")) SetView(inspecting.view - 1);
+                    if (gm.Btn(new Rect(vw - 120, vh - 96, 90, 70), "►")) SetView(inspecting.view + 1);
+                }
+                if (gm.HasItem("lens") && gm.Btn(new Rect(140, vh - 96, 200, 70), lensOn ? "Lens: on" : "Lens: off")) lensOn = !lensOn;
+                gm.Text(new Rect(vw / 2 - 300, vh - 130, 600, 30), "Tap parts to use them.", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleCenter });
             }
 
-            // Bag
             DrawBag(vh);
 
             if (noteText != null) DrawNote();
@@ -319,13 +465,38 @@ namespace TheChain
             else if (chooseItems != null) DrawChoose();
         }
 
-        void DrawBag(float vh)
+        // A blue-tinted lens view: clear in the middle, dark at the edges.
+        static Texture2D MakeLensTexture()
+        {
+            const int n = 128;
+            var t = new Texture2D(n, n);
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float d = new Vector2(x - n / 2f, (y - n / 2f) * 0.6f).magnitude / (n / 2f);
+                    float a = Mathf.SmoothStep(0.15f, 0.85f, Mathf.Clamp01((d - 0.55f) / 0.5f));
+                    t.SetPixel(x, y, new Color(0.02f, 0.05f, 0.12f, Mathf.Lerp(0.18f, 0.92f, a)));
+                }
+            t.Apply();
+            return t;
+        }
+
+        List<string> BagItems()
         {
             var items = new List<string>();
             foreach (var it in gm.Save.items) if (!it.StartsWith("flag:")) items.Add(it);
+            return items;
+        }
+
+        float BagWidth { get { int n = BagItems().Count; return n == 0 ? 0 : n * 158 - 8; } }
+
+        void DrawBag(float vh)
+        {
+            var items = BagItems();
             if (items.Count == 0) return;
             float w = 150, h = 50, gap = 8, total = items.Count * (w + gap) - gap;
             float x0 = vw / 2 - total / 2, y = vh - h - 18;
+            if (inspecting != null) y = vh - h - 140;
             gm.Text(new Rect(x0, y - 30, 200, 26), "Bag", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleLeft });
             for (int i = 0; i < items.Count; i++)
             {
@@ -339,6 +510,21 @@ namespace TheChain
         }
 
         protected virtual string ItemText(string item) => "";
+
+        // ---------- Hooks for the automated playthrough test (desktop test builds only) ----------
+        public bool TestUse(string prompt)
+        {
+            var i = interactables.Find(x => x != null && x.on && x.prompt.StartsWith(prompt));
+            if (i == null) { Debug.Log("[TEST] no usable thing: " + prompt); return false; }
+            i.use();
+            return true;
+        }
+        public void TestTap(string part) { if (inspecting == null) Debug.Log("[TEST] tap with nothing open: " + part); else inspecting.tap(part); }
+        public void TestCode(string code) { if (lockDigits != null && lockSubmit(code)) lockDigits = null; }
+        public void TestCloseNote() { noteText = null; }
+        public void TestLens(bool on) => lensOn = on;
+        public void TestCloseInspect() => CloseInspect();
+        public void TestView(int v) => SetView(v);
 
         void DrawNote()
         {

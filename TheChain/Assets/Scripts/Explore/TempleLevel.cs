@@ -13,7 +13,7 @@ namespace TheChain
     //      bronze key   crown/shadow     symbol door
     //
     // Stage ids match chapter1.json so hints, journal, coins and stars keep working.
-    public class TempleLevel : ExploreLevel
+    public partial class TempleLevel : ExploreLevel
     {
         const string Box = "c1_p0_box", Shadow = "c1_p1_shadow", Door = "c1_p2_door", Seq = "c1_p3_sequence", Master = "c1_master";
         const string MapId = "c1_p4_map";
@@ -22,9 +22,9 @@ namespace TheChain
         Material wallMat, floorMat, woodMat, woodFloor, goldGlow;
 
         // --- state objects
-        Transform boxLid, chestLid;
-        GameObject bronzeKey;
-        Gate g1, g2, g3, g4, g5;
+        Transform chestLid;
+
+        Gate g2, g3, g4, g5;
         Transform pieceHolder; Transform crown; int crownAngle;
         Renderer sunOutline; TextMesh sunLine;
         readonly int[] wheel = { 2, 3, 0 };
@@ -66,7 +66,7 @@ namespace TheChain
             Vector3 spawn;
             switch (CurrentStage.id)
             {
-                case Box: spawn = new Vector3(-2, 0.05f, -1.5f); break;
+                case Box: spawn = new Vector3(-3, 0.05f, -4.6f); break;
                 case Shadow: spawn = new Vector3(11, 0.05f, -2); break;
                 case Door: spawn = new Vector3(21, 0.05f, -1); break;
                 case Seq: spawn = new Vector3(24, 0.05f, 8); break;
@@ -171,111 +171,6 @@ namespace TheChain
         }
 
         void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
-
-        // ================= Attic: the box =================
-
-        void BuildAttic()
-        {
-            Room(new Vector2(0, 0), woodFloor, None, new[] { new Gap(0, 2) }, None, None);
-            AddArea(Box, new Rect(-5, -4, 10, 8));
-            Look.Torch(transform, new Vector3(-2.5f, 2.2f, 3.75f));
-            Look.Torch(transform, new Vector3(2.5f, 2.2f, 3.75f));
-
-            // crates and clutter
-            Cube(new Vector3(-4.1f, 0.4f, -3.0f), new Vector3(0.8f, 0.8f, 0.8f), woodMat);
-            Cube(new Vector3(-3.3f, 0.3f, -3.2f), new Vector3(0.6f, 0.6f, 0.6f), woodMat);
-            Cube(new Vector3(4.1f, 0.5f, 3.1f), new Vector3(1.0f, 1.0f, 1.0f), woodMat);
-
-            // Table with the letter
-            Cube(new Vector3(-3, 0.8f, 2.6f), new Vector3(1.6f, 0.1f, 0.9f), woodMat);
-            foreach (var o in new[] { new Vector2(-0.7f, -0.35f), new Vector2(0.7f, -0.35f), new Vector2(-0.7f, 0.35f), new Vector2(0.7f, 0.35f) })
-                Cube(new Vector3(-3 + o.x, 0.4f, 2.6f + o.y), new Vector3(0.08f, 0.8f, 0.08f), woodMat);
-            var letter = Cube(new Vector3(-3, 0.86f, 2.5f), new Vector3(0.42f, 0.02f, 0.3f), Look.Parchment(Color.white), "Letter");
-            Use(letter, "Read: The Letter", () => ShowNote("The Letter",
-                "\"Every answer creates another question.\"\n\nBelow the words: a circle drawn from four overlapping shapes. The sign of the Chain."), 1.5f, 0.5f);
-
-            // The box. Dots on its sides: north (under the sun) 1, east 4, south 2, west blank.
-            var dark = Build.Mat(new Color(0.1f, 0.08f, 0.06f));
-            Cube(new Vector3(1, 0.35f, 0.5f), new Vector3(1.1f, 0.7f, 0.8f), woodMat, "Box");
-            Dots(1, new Vector3(1, 0.4f, 0.91f), Vector3.right, dark);
-            Dots(4, new Vector3(1.56f, 0.4f, 0.5f), Vector3.forward, dark);
-            Dots(2, new Vector3(1, 0.4f, 0.09f), Vector3.right, dark);
-            boxLid = new GameObject("LidPivot").transform;
-            boxLid.SetParent(transform, false);
-            boxLid.localPosition = new Vector3(1, 0.7f, 0.9f);
-            var lid = Build.Prim(PrimitiveType.Cube, boxLid, new Vector3(0, 0.06f, -0.42f), new Vector3(1.14f, 0.12f, 0.86f), woodMat, name: "Lid");
-            NoColliders(lid);
-            var sun = Build.Sun(boxLid, new Vector3(0, 0.125f, -0.12f), 0.3f, goldGlow, false);
-            sun.transform.localEulerAngles = new Vector3(90, 0, 0);
-            Build.Text("CLOCKWISE", boxLid, new Vector3(0, 0.125f, -0.5f), 0.012f, Build.Gold, new Vector3(90, 0, 0));
-            Build.Prim(PrimitiveType.Cube, transform, new Vector3(1, 0.5f, 0.07f), new Vector3(0.22f, 0.16f, 0.05f), Build.Mat(Build.Gold, 0.6f), name: "Padlock");
-
-            Spot(new Vector3(1, 0, 1.55f), "Examine this side", () => ShowNote("The Box", "The side under the sun.\nOne dot is carved here."), 0.9f, 1.0f);
-            Spot(new Vector3(2.2f, 0, 0.5f), "Examine this side", () => ShowNote("The Box", "Four dots are carved on this side."), 0.9f, 1.0f);
-            Spot(new Vector3(-0.2f, 0, 0.5f), "Examine this side", () => ShowNote("The Box", "This side is smooth. Nothing is carved here."), 0.9f, 1.0f);
-            Spot(new Vector3(1, 0, -0.45f), "Try the lock", () =>
-            {
-                if (Solved(Box)) { gm.Toast("The box is already open."); return; }
-                AskCode("Box Lock", 3, code =>
-                {
-                    if (code != "142") { Wrong(Box, "The lock doesn't move."); return false; }
-                    OpenBox(false);
-                    gm.SolvePuzzle(Box);
-                    return true;
-                });
-            }, 0.9f, 1.0f);
-
-            // A statue piece lies in the attic too.
-            var bowl = Flat(PrimitiveType.Cylinder, new Vector3(3.6f, 0.08f, -2.7f), new Vector3(0.5f, 0.08f, 0.5f), Look.Stone(new Color(0.7f, 0.68f, 0.62f)));
-            if (!gm.HasItem("bowl_piece") && !gm.HasFlag("used_bowl")) Pickup(bowl, "bowl_piece", null); else bowl.SetActive(false);
-
-            Shard(Box, new Vector3(-4.3f, 0.3f, 3.4f));
-
-            g1 = MakeGate(new Vector3(5, 0, 0), 2, false, Look.Wood(new Color(0.5f, 0.33f, 0.2f)), "AtticDoor");
-            Build.Prim(PrimitiveType.Cube, g1.transform, new Vector3(-0.2f, 1.1f, -0.6f), new Vector3(0.05f, 0.18f, 0.12f), Build.Mat(new Color(0.7f, 0.45f, 0.2f), 0.6f), name: "Keyhole");
-            Use(g1.gameObject, "Open the door", () =>
-            {
-                if (gm.HasItem("bronze_key")) { gm.TakeItem("bronze_key"); gm.SetFlag("g1"); g1.Open(); gm.Toast("The bronze key turns. The door opens."); }
-                else gm.Toast("Locked. There is a bronze keyhole.");
-            }, 1.5f, 2.9f);
-
-            if (Solved(Box)) OpenBox(true);
-            if (gm.HasFlag("g1") || Solved(Shadow)) g1.Open(true);
-        }
-
-        void Dots(int n, Vector3 center, Vector3 along, Material m)
-        {
-            for (int i = 0; i < n; i++)
-            {
-                var p = center + along * ((i - (n - 1) / 2f) * 0.18f);
-                NoColliders(Flat(PrimitiveType.Sphere, p, Vector3.one * 0.08f, m));
-            }
-        }
-
-        void OpenBox(bool instant)
-        {
-            boxLid.localEulerAngles = new Vector3(-105, 0, 0);
-            if (!instant) Sfx.Play(Sfx.Turn);
-            bool doorOpen = gm.HasFlag("g1") || Solved(Shadow);
-            if (bronzeKey == null && !gm.HasItem("bronze_key") && !doorOpen)
-            {
-                bronzeKey = Key(new Vector3(1, 0.6f, 0.5f), new Color(0.75f, 0.5f, 0.25f));
-                Pickup(bronzeKey, "bronze_key", "Inside the box: a heavy BRONZE KEY.");
-            }
-        }
-
-        GameObject Key(Vector3 pos, Color c)
-        {
-            var root = new GameObject("Key");
-            root.transform.SetParent(transform, false);
-            root.transform.position = pos;
-            var m = Build.Glow(c, 0.6f);
-            NoColliders(Build.Prim(PrimitiveType.Cylinder, root.transform, new Vector3(-0.12f, 0, 0), new Vector3(0.12f, 0.02f, 0.12f), m));
-            NoColliders(Build.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.05f, 0, 0), new Vector3(0.25f, 0.03f, 0.04f), m));
-            NoColliders(Build.Prim(PrimitiveType.Cube, root.transform, new Vector3(0.15f, 0, -0.04f), new Vector3(0.03f, 0.03f, 0.07f), m));
-            root.AddComponent<Spin>();
-            return root;
-        }
 
         // ================= Hall: the shadow =================
 
@@ -683,6 +578,11 @@ namespace TheChain
             switch (item)
             {
                 case "bronze_key": return "A heavy bronze key, found in the box.";
+                case "brass_key": return "A small brass key, from inside the clock.";
+                case "lens": return "A lens of blue glass. Turn it on while looking closely at something to see hidden marks.";
+                case "sun_disc": return "A flat golden sun. One ray is longer than the others, like a pointer.";
+                case "gear_1": case "gear_2": case "gear_3": return "A small brass gear from a clock.";
+                case "chain_gem_1": return "Part 1 of the Chain Stone. It glows faintly. Three more parts must be somewhere.";
                 case "silver_key": return "Engraved on it: \"Open what remembers.\"";
                 case "star_fragment": return "A small stone point. It looks broken off something bigger.";
                 case "crown_piece": return "A stone crown with five spikes along one edge.";

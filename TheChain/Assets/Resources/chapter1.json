@@ -8,10 +8,10 @@
   "puzzles": [
     {
       "id": "c1_p0_box",
-      "title": "The Box",
+      "title": "The Attic",
       "type": "Combination",
       "difficulty": "Tutorial",
-      "intro": "In a dusty attic you find an old wooden box. A folded letter is tucked under its strap:\n\n\"Every answer creates another question.\"\n\nBelow the words: a strange circular sigil. The box is sealed with a 3-digit lock, and the attic door is locked.\n\n▲ ▼ walk, ◄ ► turn. Stand next to something and press Use.",
+      "intro": "A letter led you to this dusty attic:\n\n\"Every answer creates another question.\"\n\nAn old box with a round hollow in its lid sits on the floor, sealed with a 3-digit lock. A grandfather clock has stopped. The door is locked.\n\nEverything in this room is part of one puzzle. Push the circle to walk and turn, drag the screen to look around, and tap things to look closer.",
       "solution": "142",
       "hints": [
         "The lid seems to tell you where to begin.",

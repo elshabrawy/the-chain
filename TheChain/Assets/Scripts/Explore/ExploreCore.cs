@@ -12,6 +12,7 @@ namespace TheChain
         float vy, walk;
         const float TurnSpeed = 110f;
         public float Yaw => model.eulerAngles.y;
+        public void Turn(float degrees) => model.Rotate(0, degrees, 0, Space.World);
         public float Bob => Mathf.Abs(Mathf.Sin(walk)) * 0.04f;
 
         public Vector3 Forward => model.forward;
@@ -21,6 +22,7 @@ namespace TheChain
             var go = new GameObject("Player");
             go.transform.SetParent(parent, false);
             go.transform.position = pos;
+            go.layer = 2; // Ignore Raycast: taps go past the explorer
             var p = go.AddComponent<ExplorePlayer>();
             p.cc = go.AddComponent<CharacterController>();
             p.cc.height = 1.7f; p.cc.radius = 0.3f; p.cc.center = new Vector3(0, 0.87f, 0);
@@ -94,8 +96,12 @@ namespace TheChain
     public class FollowCam : MonoBehaviour
     {
         public Transform target;
-        const float EyeHeight = 1.6f, Pitch = 16f;
+        const float EyeHeight = 1.6f;
+        public float pitch = 14f;          // look up/down (drag on the screen)
+        public bool inspecting;            // zoomed in on an object
+        public Vector3 iPos, iLook;
         ExplorePlayer player;
+        bool returning;
 
         public void Snap()
         {
@@ -104,14 +110,38 @@ namespace TheChain
             cam.nearClipPlane = 0.05f;
             cam.fieldOfView = 62;
             foreach (var r in target.GetComponentsInChildren<Renderer>()) r.enabled = false; // the explorer's own body is hidden
-            LateUpdate();
+            transform.position = EyePos;
+            transform.rotation = EyeRot;
         }
+
+        Vector3 EyePos => target.position + Vector3.up * (EyeHeight + player.Bob);
+        Quaternion EyeRot => Quaternion.Euler(pitch, player.Yaw, 0);
 
         void LateUpdate()
         {
             if (target == null || player == null) return;
-            transform.position = target.position + Vector3.up * (EyeHeight + player.Bob);
-            transform.rotation = Quaternion.Euler(Pitch, player.Yaw, 0);
+            if (inspecting) returning = true;
+            if (inspecting)
+            {
+                // Glide in to the close-up view.
+                float k = 1 - Mathf.Exp(-7f * Time.deltaTime);
+                transform.position = Vector3.Lerp(transform.position, iPos, k);
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(iLook - iPos), k);
+                return;
+            }
+            // Walking: sit at the eyes. Glide back if we were just zoomed in.
+            if (returning && (transform.position - EyePos).magnitude < 0.03f) returning = false;
+            if (returning)
+            {
+                float k = 1 - Mathf.Exp(-9f * Time.deltaTime);
+                transform.position = Vector3.Lerp(transform.position, EyePos, k);
+                transform.rotation = Quaternion.Slerp(transform.rotation, EyeRot, k);
+            }
+            else
+            {
+                transform.position = EyePos;
+                transform.rotation = EyeRot;
+            }
         }
 
         void OnDisable()
