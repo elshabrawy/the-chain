@@ -107,6 +107,8 @@ namespace TheChain.EditorTools
 
         // ---------- iOS: exports an Xcode project (archived + uploaded to TestFlight on a Mac / CI) ----------
         [MenuItem("The Chain/Export iOS Xcode Project")]
+        public static void MakeIosIcons() { SetIosIcons(); }
+
         public static void BuildIos()
         {
             EnsureScene();
@@ -116,6 +118,7 @@ namespace TheChain.EditorTools
             PlayerSettings.iOS.targetOSVersionString = "15.0";
             PlayerSettings.iOS.appleEnableAutomaticSigning = false; // signing is done by xcodebuild on the Mac
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP);
+            SetIosIcons();
 
             string outPath = Path.GetFullPath(Path.Combine(OutDir, "iOS"));
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -128,6 +131,40 @@ namespace TheChain.EditorTools
             if (report.summary.result == UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 Debug.Log("[TheChain] Xcode project exported: " + outPath + " (build " + PlayerSettings.iOS.buildNumber + ")");
             else Fail("iOS export failed: " + report.summary.result);
+        }
+
+        const string IosIconPath = "Assets/Icon/icon_ios.png";
+
+        // The App Store needs every iPhone/iPad icon size plus a 1024 px marketing icon, all fully opaque.
+        static void SetIosIcons()
+        {
+            MakeIcon();
+            if (!File.Exists(IosIconPath))
+            {
+                const int n = 1024;
+                var src = new Texture2D(2, 2);
+                src.LoadImage(File.ReadAllBytes(IconPath));
+                var bg = src.GetPixel(0, 0);
+                var t = new Texture2D(n, n, TextureFormat.RGB24, false);
+                for (int y = 0; y < n; y++)
+                    for (int x = 0; x < n; x++)
+                    {
+                        var c = src.GetPixelBilinear((x + 0.5f) / n, (y + 0.5f) / n);
+                        var o = Color.Lerp(new Color(bg.r, bg.g, bg.b), c, c.a); o.a = 1;
+                        t.SetPixel(x, y, o);
+                    }
+                t.Apply();
+                File.WriteAllBytes(IosIconPath, t.EncodeToPNG());
+                AssetDatabase.ImportAsset(IosIconPath);
+            }
+            var icon = AssetDatabase.LoadAssetAtPath<Texture2D>(IosIconPath);
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.iOS))
+            {
+                var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.iOS, kind);
+                foreach (var pi in icons) pi.SetTextures(icon);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.iOS, kind, icons);
+            }
+            AssetDatabase.SaveAssets();
         }
 
         static void EnsureScene()
