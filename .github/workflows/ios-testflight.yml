@@ -32,6 +32,22 @@ jobs:
           free -h
 
       - uses: game-ci/unity-builder@v4
+        id: build1
+        continue-on-error: true
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          projectPath: TheChain
+          unityVersion: 6000.6.5f1
+          targetPlatform: iOS
+          buildMethod: TheChain.EditorTools.AndroidBuild.BuildIos
+
+      # Unity is sometimes killed (exit 137) right after it starts on the runner; a second try works.
+      - name: Retry the Unity export once
+        if: steps.build1.outcome == 'failure'
+        uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
