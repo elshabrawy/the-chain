@@ -48,7 +48,7 @@
       "title": "The Locked Door",
       "type": "SymbolLogic",
       "difficulty": "Easy-Medium",
-      "intro": "A great stone door with three wheels. Each wheel can show a symbol. Three lines are carved above it.\n\nLook at the door frame closely — the carvers left details everywhere.",
+      "intro": "A great stone door with three dark wheels blocks the way north. A carved eye stares from the south wall, a bronze mirror stands in the middle of the room, and a star on the east wall has lost one of its points.\n\nThe door waits for light. Everything in this room is part of the puzzle.",
       "solution": "0,1,2",
       "hints": [
         "Each inscription describes one symbol. Which light did you already find?",

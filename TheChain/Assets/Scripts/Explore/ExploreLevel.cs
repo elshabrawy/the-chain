@@ -133,6 +133,10 @@ namespace TheChain
                 case "sun_disc": return "Sun Disc";
                 case "chain_gem_1": return "Chain Stone (1/4)";
                 case "chain_gem_2": return "Chain Stone (2/4)";
+                case "chain_gem_3": return "Chain Stone (3/4)";
+                case "trowel": return "Trowel";
+                case "star_point": return "Star Point";
+                case "eye_stone": return "Eye Stone";
                 case "oil_flask": return "Flask of Oil";
                 case "flint": return "Flint";
                 case "chapter2_key": return "Chapter 2 Key";

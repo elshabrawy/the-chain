@@ -169,84 +169,6 @@ namespace TheChain
 
         void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
 
-        // ================= Symbol chamber: the great door =================
-
-        void BuildSymbolChamber()
-        {
-            Room(new Vector2(24, 0), floorMat, new[] { new Gap(24, 3) }, None, None, new[] { new Gap(0, 2) });
-            AddArea(Door, new Rect(19, -4, 10, 8));
-            Look.Torch(transform, new Vector3(22.0f, 2.4f, 3.75f));
-            Look.Torch(transform, new Vector3(26.0f, 2.4f, 3.75f));
-
-            g3 = MakeGate(new Vector3(24, 0, 4), 3, true, Look.Stone(new Color(0.4f, 0.37f, 0.35f)), "GreatDoor");
-            var wheelMat = Build.Mat(new Color(0.25f, 0.22f, 0.2f));
-            string[] which = { "Turn the left wheel", "Turn the middle wheel", "Turn the right wheel" };
-            for (int i = 0; i < 3; i++)
-            {
-                int k = i;
-                float x = 23f + i;
-                Build.Prim(PrimitiveType.Cylinder, g3.transform, new Vector3(x - 24, 1.6f, -0.2f), new Vector3(0.8f, 0.04f, 0.8f), wheelMat, new Vector3(90, 0, 0), "Wheel" + i);
-                wheelSym[i] = new GameObject("Sym").transform;
-                wheelSym[i].SetParent(g3.transform, false);
-                wheelSym[i].localPosition = new Vector3(x - 24, 1.6f, -0.26f);
-                wheelLabel[i] = Build.Text("", g3.transform, new Vector3(x - 24, 1.05f, -0.2f), 0.014f, Build.Gold);
-                Spot(new Vector3(x, 0, 3.15f), which[i], () => TurnWheel(k), 0.75f, 2.4f);
-            }
-            ShowWheels();
-
-            // The three lines carved beside the door
-            var faint = new Color(0.85f, 0.75f, 0.5f);
-            Cube(new Vector3(20.8f, 1.6f, 3.82f), new Vector3(1.9f, 1.2f, 0.05f), Look.Stone(new Color(0.5f, 0.46f, 0.4f)));
-            Words("Only the light you found may begin.\nThe one who sees stands between.\nThe night closes the path.", new Vector3(20.8f, 1.6f, 3.78f), 0.011f, faint);
-            Spot(new Vector3(20.8f, 0, 3.1f), "Read the inscription", () => ShowNote("The Inscription",
-                "\"Only the light you found may begin.\"\n\"The one who sees stands between.\"\n\"The night closes the path.\""), 0.9f, 2.4f);
-
-            // Carvings: moon phases and the eye (right of the door), the cracked star (east wall)
-            for (int i = 0; i < 3; i++)
-                NoColliders(Flat(PrimitiveType.Cylinder, new Vector3(27.0f, 2.4f - i * 0.5f, 3.83f), new Vector3(0.3f, 0.02f, 0.3f), Build.Glow(new Color(0.75f, 0.8f, 1f), 0.2f + i * 0.5f), new Vector3(90, 0, 0)));
-            Words("I  II  III", new Vector3(27.0f, 1.0f, 3.8f), 0.012f, faint);
-            SymbolAt(1, transform, new Vector3(28.2f, 2.0f, 3.8f), 0.6f, Build.Mat(new Color(0.8f, 0.75f, 0.6f)));
-            Spot(new Vector3(27.6f, 0, 3.1f), "Examine the carvings", () => ShowNote("Carvings",
-                "A moon carved in three phases: I, II, III.\n\nNext to it, an eye with a single pupil."), 1.0f, 2.4f);
-
-            var starRoot = new GameObject("CrackedStar").transform;
-            starRoot.SetParent(transform, false);
-            starRoot.position = new Vector3(28.8f, 1.8f, 0);
-            starRoot.localEulerAngles = new Vector3(0, 90, 0);
-            var star = SymbolAt(3, starRoot, Vector3.zero, 1.0f, Build.Mat(new Color(0.8f, 0.75f, 0.6f)));
-            Destroy(star.transform.GetChild(0).gameObject); // the broken point
-            Spot(new Vector3(28.0f, 0, 0), "Examine the cracked star", () => ShowNote("The Cracked Star",
-                "A star with five points. One point has broken off, and it is nowhere to be seen."), 1.0f, 2.2f);
-
-            Shard(Door, new Vector3(28.3f, 0.3f, -3.3f));
-
-            if (Solved(Door)) { wheel[0] = 0; wheel[1] = 1; wheel[2] = 2; ShowWheels(); g3.Open(true); }
-        }
-
-        void ShowWheels()
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                foreach (Transform c in wheelSym[i]) Destroy(c.gameObject);
-                SymbolAt(wheel[i], wheelSym[i], Vector3.zero, 0.55f, goldGlow);
-                wheelLabel[i].text = Loc.Shape(Loc.T(SymNames[wheel[i]]));
-            }
-        }
-
-        void TurnWheel(int i)
-        {
-            if (Solved(Door)) return;
-            wheel[i] = (wheel[i] + 1) % 4;
-            ShowWheels();
-            Sfx.Play(Sfx.Turn);
-            if (wheel[i] == 3) gm.Toast("The cracked Star slips out of place. It will not lock.");
-            if (wheel[0] == 0 && wheel[1] == 1 && wheel[2] == 2)
-            {
-                g3.Open();
-                gm.SolvePuzzle(Door);
-            }
-        }
-
         // ================= Pillar chamber: the sequence =================
 
         void BuildPillarChamber()
@@ -460,6 +382,10 @@ namespace TheChain
                 case "gear_1": case "gear_2": case "gear_3": return "A small brass gear from a clock.";
                 case "chain_gem_1": return "Part 1 of the Chain Stone. It glows faintly. Three more parts must be somewhere.";
                 case "chain_gem_2": return "Part 2 of the Chain Stone. It fits against part 1 like a puzzle piece.";
+                case "chain_gem_3": return "Part 3 of the Chain Stone. Only one part is still missing.";
+                case "trowel": return "A small digging trowel.";
+                case "star_point": return "A broken point of a stone star.";
+                case "eye_stone": return "A round blue stone. Light moves inside it.";
                 case "oil_flask": return "A small clay flask of lamp oil.";
                 case "flint": return "A piece of flint. Struck against metal, it makes sparks.";
                 case "weight_1": case "weight_2": case "weight_4": case "weight_8": return "A bronze weight. Its number is stamped on top.";

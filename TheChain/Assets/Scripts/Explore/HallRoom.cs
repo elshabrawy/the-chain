@@ -499,7 +499,7 @@ namespace TheChain
 
         PuzzleDef HallHints()
         {
-            if (Solved(Shadow)) return null;
+            if (Solved(Shadow)) return SymbolHints();
             string step; string[] h;
             bool haveCrown = gm.HasItem("crown_piece") || gm.HasFlag("crown_placed");
             if (!gm.HasFlag("tiles_done"))

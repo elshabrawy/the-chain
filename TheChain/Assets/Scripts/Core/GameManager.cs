@@ -73,9 +73,95 @@ namespace TheChain
             if (ai >= 0 && ai + 1 < args.Length) StartCoroutine(AtticTest(args[ai + 1]));
             int hi = System.Array.IndexOf(args, "-hall-test");
             if (hi >= 0 && hi + 1 < args.Length) StartCoroutine(HallTest(args[hi + 1]));
+            int si = System.Array.IndexOf(args, "-symbol-test");
+            if (si >= 0 && si + 1 < args.Length) StartCoroutine(SymbolTest(args[si + 1]));
         }
 
         bool featureMode;
+
+        // Test mode (desktop builds): TheChain.exe -symbol-test <dir>. Plays the symbol chamber from a save where the hall is done.
+        System.Collections.IEnumerator SymbolTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            Save.Stat("c1_p0_box").solved = true; Save.Stat("c1_p1_shadow").solved = true; SetFlag("g1");
+            var wait = new WaitForSeconds(1.5f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            int n = 0;
+            System.Collections.IEnumerator Shot(string name)
+            {
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                yield return new WaitForSeconds(0.4f);
+            }
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            var lv = level;
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, -1));
+            yield return Shot("room");
+            lv.TestUse("Turn the left wheel");
+            Check("wheels locked before light", !Save.Stat("c1_p2_door").solved && level != null);
+
+            lv.TestMoveTo(new Vector3(21, 0.05f, -7.2f));
+            lv.TestUse("Look closer: Levers");
+            lv.TestTap("Lever0"); lv.TestTap("Lever1");
+            Check("wrong levers keep the cage shut", !HasFlag("levers_done"));
+            lv.TestTap("Lever1"); lv.TestTap("Lever2");
+            Check("levers up-down-up open the cage", HasFlag("levers_done"));
+            yield return Shot("cage_open");
+            lv.TestTap("Trowel");
+            Check("trowel", HasItem("trowel"));
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(26.5f, 0.05f, -5.0f));
+            lv.TestUse("Look closer: Sand Pit");
+            lv.TestTap("Sand"); lv.TestTap("Sand");
+            Check("not dug after 2", !HasFlag("dug"));
+            lv.TestTap("Sand");
+            lv.TestTap("StarPoint");
+            Check("star point", HasItem("star_point"));
+            yield return Shot("sand");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(27.6f, 0.05f, 0));
+            lv.TestUse("Look closer: Cracked Star");
+            lv.TestTap("Star");
+            Check("star fixed", HasFlag("star_fixed"));
+            lv.TestTap("EyeStone");
+            Check("eye stone", HasItem("eye_stone"));
+            yield return Shot("star");
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(21, 0.05f, -8.6f));
+            lv.TestUse("Look closer: Eye");
+            lv.TestTap("EyeSocket");
+            Check("eye set", HasFlag("eye_set"));
+            lv.TestCloseInspect();
+
+            lv.TestMoveTo(new Vector3(21.3f, 0.05f, -4.2f));
+            for (int i = 0; i < 2; i++) lv.TestUse("Turn the mirror");
+            Check("wrong mirror angle keeps moons dark", !HasFlag("moons_lit"));
+            lv.TestUse("Turn the mirror");
+            Check("mirror lights the moons", HasFlag("moons_lit"));
+            lv.TestMoveTo(new Vector3(20.5f, 0.05f, -5.5f));
+            yield return Shot("beam");
+
+            lv.TestMoveTo(new Vector3(24, 0.05f, 2.4f));
+            lv.TestUse("Turn the left wheel"); lv.TestUse("Turn the left wheel");
+            lv.TestUse("Turn the middle wheel"); lv.TestUse("Turn the middle wheel");
+            lv.TestUse("Turn the right wheel");
+            Check("not yet", !Save.Stat("c1_p2_door").solved);
+            lv.TestUse("Turn the right wheel");
+            Check("door solved", Save.Stat("c1_p2_door").solved);
+            yield return Shot("door_open");
+            lv.TestMoveTo(new Vector3(24, 0.05f, 3.6f));
+            lv.TestUse("Take: Chain Stone (3/4)");
+            Check("gem part 3", HasItem("chain_gem_3"));
+            Application.Quit();
+        }
 
         // Test mode (desktop builds): TheChain.exe -hall-test <dir>. Plays the whole hall from a save where the attic is done.
         System.Collections.IEnumerator HallTest(string dir)
