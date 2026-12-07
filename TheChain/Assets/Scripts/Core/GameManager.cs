@@ -71,9 +71,94 @@ namespace TheChain
             if (ei >= 0 && ei + 1 < args.Length) StartCoroutine(CaptureExplore(args[ei + 1]));
             int ai = System.Array.IndexOf(args, "-attic-test");
             if (ai >= 0 && ai + 1 < args.Length) StartCoroutine(AtticTest(args[ai + 1]));
+            int hi = System.Array.IndexOf(args, "-hall-test");
+            if (hi >= 0 && hi + 1 < args.Length) StartCoroutine(HallTest(args[hi + 1]));
         }
 
         bool featureMode;
+
+        // Test mode (desktop builds): TheChain.exe -hall-test <dir>. Plays the whole hall from a save where the attic is done.
+        System.Collections.IEnumerator HallTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            Save.Stat("c1_p0_box").solved = true; SetFlag("g1");
+            var wait = new WaitForSeconds(1.5f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            int n = 0;
+            System.Collections.IEnumerator Shot(string name)
+            {
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"));
+                yield return new WaitForSeconds(0.4f);
+            }
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            var lv = level;
+
+            lv.TestMoveTo(new Vector3(12, 0.05f, -8.8f));
+            yield return Shot("hall_from_south");
+            // floor tiles: a wrong step (tile 1), then the pattern, undoing tile 1 on the way
+            foreach (var t in new[] { 1, 0, 2, 4, 6, 1, 8 })
+            {
+                lv.TestMoveTo(new Vector3(11 + t % 3, 0.05f, -6 + t / 3));
+                yield return null; yield return null;
+            }
+            Check("tile pattern opens the statue", HasFlag("tiles_done"));
+            lv.TestMoveTo(new Vector3(12, 0.05f, -2.5f));
+            yield return Shot("tiles");
+
+            lv.TestUse("Look closer: Statue"); lv.TestTap("OilFlask");
+            Check("oil flask", HasItem("oil_flask"));
+            yield return Shot("statue");
+            lv.TestCloseInspect();
+            lv.TestUse("Use the brazier");
+            Check("oil poured", HasFlag("brazier_oil"));
+
+            lv.TestUse("Look closer: Urn");
+            lv.TestTap("Urn"); lv.TestTap("Urn");
+            Check("urn not broken after 2 taps", !HasFlag("urn_broken"));
+            lv.TestTap("Urn");
+            Check("urn broken", HasFlag("urn_broken"));
+            yield return Shot("urn");
+            lv.TestTap("Flint"); lv.TestTap("Weight_4");
+            Check("flint and weight 4", HasItem("flint") && HasItem("weight_4"));
+            lv.TestCloseInspect();
+            lv.TestUse("Use the brazier");
+            Check("brazier lit", HasFlag("brazier_lit"));
+
+            foreach (var v in new[] { 1, 2, 8 }) lv.TestUse("Take: Bronze Weight " + v);
+            Check("all four weights", HasItem("weight_1") && HasItem("weight_2") && HasItem("weight_8"));
+
+            lv.TestUse("Look closer: Scale");
+            lv.TestTap("PanCrown");
+            Check("crown pinned before balance", !HasItem("crown_piece"));
+            lv.TestTap("RightPan"); lv.TestChoose("weight_4");
+            lv.TestTap("RightPan"); lv.TestChoose("weight_8");
+            Check("12 is not balanced", !HasFlag("scale_done"));
+            yield return Shot("scale_heavy");
+            lv.TestTap("PanWeight_4");
+            Check("weight taken back", HasItem("weight_4"));
+            lv.TestTap("RightPan"); lv.TestChoose("weight_2");
+            lv.TestTap("RightPan"); lv.TestChoose("weight_1");
+            Check("8+2+1 balances", HasFlag("scale_done"));
+            lv.TestTap("PanCrown");
+            Check("crown taken", HasItem("crown_piece"));
+            yield return Shot("scale_balanced");
+            lv.TestCloseInspect();
+
+            lv.TestUse("Place a piece"); lv.TestChoose("crown_piece");
+            lv.TestUse("Turn the crown"); lv.TestUse("Turn the crown");
+            Check("hall solved", Save.Stat("c1_p1_shadow").solved);
+            lv.TestMoveTo(new Vector3(10.5f, 0.05f, -1.2f));
+            yield return Shot("sun_wall");
+            lv.TestUse("Take: Chain Stone (2/4)");
+            Check("gem part 2", HasItem("chain_gem_2"));
+            yield return Shot("done");
+            Application.Quit();
+        }
 
         // Test mode (desktop builds): TheChain.exe -attic-test <dir>. Plays the whole attic from a fresh save.
         System.Collections.IEnumerator AtticTest(string dir)

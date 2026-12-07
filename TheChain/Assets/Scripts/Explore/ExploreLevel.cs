@@ -119,6 +119,7 @@ namespace TheChain
         public static string ItemName(string item)
         {
             if (item.StartsWith("gear_")) return "Brass Gear";
+            if (item.StartsWith("weight_")) return Loc.T("Bronze Weight") + " " + item.Substring(7);
             switch (item)
             {
                 case "bronze_key": return "Bronze Key";
@@ -131,6 +132,9 @@ namespace TheChain
                 case "lens": return "Lens";
                 case "sun_disc": return "Sun Disc";
                 case "chain_gem_1": return "Chain Stone (1/4)";
+                case "chain_gem_2": return "Chain Stone (2/4)";
+                case "oil_flask": return "Flask of Oil";
+                case "flint": return "Flint";
                 case "chapter2_key": return "Chapter 2 Key";
                 case "first_link": return "The First Link";
                 default: return item;
@@ -382,6 +386,7 @@ namespace TheChain
             if (near != null && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 DoUse();
             if (inspecting != null && !Busy && Input.GetKeyDown(KeyCode.Escape)) CloseInspect();
+            Tick();
         }
 
         void DoUse()
@@ -391,6 +396,9 @@ namespace TheChain
             Sfx.Play(Sfx.Click, 0.6f);
             i.use();
         }
+
+        // Called every frame, for rooms that react to where the player walks.
+        protected virtual void Tick() { }
 
         protected virtual void OnEnterArea(string stageId)
         {
@@ -525,6 +533,16 @@ namespace TheChain
         public void TestLens(bool on) => lensOn = on;
         public void TestCloseInspect() => CloseInspect();
         public void TestView(int v) => SetView(v);
+        public void TestChoose(string item)
+        {
+            if (chooseItems != null && chooseItems.Contains(item)) { var p = choosePick; chooseItems = null; p(item); }
+            else Debug.Log("[TEST] cannot choose " + item);
+        }
+        public void TestMoveTo(Vector3 pos)
+        {
+            var cc = player.GetComponent<CharacterController>();
+            cc.enabled = false; player.transform.position = pos; cc.enabled = true;
+        }
 
         void DrawNote()
         {

@@ -25,8 +25,6 @@ namespace TheChain
         Transform chestLid;
 
         Gate g2, g3, g4, g5;
-        Transform pieceHolder; Transform crown; int crownAngle;
-        Renderer sunOutline; TextMesh sunLine;
         readonly int[] wheel = { 2, 3, 0 };
         readonly Transform[] wheelSym = new Transform[3];
         readonly TextMesh[] wheelLabel = new TextMesh[3];
@@ -34,7 +32,6 @@ namespace TheChain
         readonly Transform[] ringSym = new Transform[4];
         TextMesh altarNode;
         Renderer starGap;
-        Interactable pedestal;
 
         static readonly Build.Sym[] Syms = { Build.Sym.Sun, Build.Sym.Eye, Build.Sym.Moon, Build.Sym.Star };
         static readonly string[] SymNames = { "SUN", "EYE", "MOON", "STAR" };
@@ -171,127 +168,6 @@ namespace TheChain
         }
 
         void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
-
-        // ================= Hall: the shadow =================
-
-        void BuildHall()
-        {
-            Room(new Vector2(12, 0), floorMat, new[] { new Gap(14.5f, 2) }, new[] { new Gap(0, 2) }, None, new[] { new Gap(0, 2) });
-            AddArea(Shadow, new Rect(7, -4, 10, 8));
-            Look.Torch(transform, new Vector3(12.5f, 2.3f, 3.75f));
-            Look.Torch(transform, new Vector3(16.4f, 2.3f, 3.75f));
-            foreach (var x in new[] { 8.0f, 16.0f })
-                Flat(PrimitiveType.Cylinder, new Vector3(x, 1.5f, -3.2f), new Vector3(0.6f, 1.5f, 0.6f), wallMat);
-
-            // The faint sun outline on the north wall, and the light that throws shadows onto it.
-            var sun = Build.Sun(transform, new Vector3(9.5f, 2.0f, 3.82f), 2.4f, Build.Glow(new Color(0.6f, 0.5f, 0.3f), 0.25f), false);
-            sunOutline = sun.GetComponentInChildren<Renderer>();
-            sunLine = Words("", new Vector3(9.5f, 0.95f, 3.8f), 0.03f, Build.Gold);
-            var spot = new GameObject("ShadowLight").AddComponent<Light>();
-            spot.transform.SetParent(transform, false);
-            spot.transform.position = new Vector3(9.5f, 1.45f, 0.4f);
-            spot.transform.LookAt(new Vector3(9.5f, 2.0f, 3.8f));
-            spot.type = LightType.Spot; spot.spotAngle = 45; spot.range = 8; spot.intensity = 4f;
-            spot.color = new Color(1f, 0.8f, 0.55f); spot.shadows = LightShadows.Soft;
-            Flat(PrimitiveType.Cylinder, new Vector3(9.5f, 0.9f, 0.4f), new Vector3(0.15f, 0.9f, 0.15f), woodMat);
-            NoColliders(Flat(PrimitiveType.Sphere, new Vector3(9.5f, 1.85f, 0.4f), new Vector3(0.2f, 0.28f, 0.2f), Build.Glow(new Color(1f, 0.55f, 0.15f), 3f)));
-
-            // Pedestal
-            var ped = Flat(PrimitiveType.Cylinder, new Vector3(9.5f, 0.5f, 2.3f), new Vector3(0.6f, 0.5f, 0.6f), wallMat);
-            pieceHolder = new GameObject("Holder").transform;
-            pieceHolder.SetParent(transform, false);
-            pieceHolder.position = new Vector3(9.5f, 1.35f, 2.3f);
-            pedestal = Use(ped, "Place a piece on the pedestal", UsePedestal, 1.5f, 1.4f);
-
-            // Statue pieces
-            var crownPick = MakeCrown(transform);
-            crownPick.position = new Vector3(16.2f, 0.25f, 3.2f);
-            crownPick.localEulerAngles = new Vector3(0, 0, 0);
-            if (!gm.HasItem("crown_piece") && !gm.HasFlag("crown_placed") && !Solved(Shadow)) Pickup(crownPick.gameObject, "crown_piece", null);
-            else crownPick.gameObject.SetActive(false);
-
-            var hand = new GameObject("Hand");
-            hand.transform.SetParent(transform, false);
-            hand.transform.position = new Vector3(8.1f, 0.15f, -1.6f);
-            var stoneM = Look.Stone(new Color(0.7f, 0.68f, 0.62f));
-            NoColliders(Build.Prim(PrimitiveType.Cube, hand.transform, Vector3.zero, new Vector3(0.3f, 0.12f, 0.3f), stoneM));
-            for (int i = 0; i < 4; i++) NoColliders(Build.Prim(PrimitiveType.Cube, hand.transform, new Vector3(-0.11f + i * 0.075f, 0, 0.25f), new Vector3(0.05f, 0.06f, 0.22f), stoneM));
-            if (!gm.HasItem("hand_piece") && !gm.HasFlag("used_hand")) Pickup(hand, "hand_piece", null); else hand.SetActive(false);
-
-            Shard(Shadow, new Vector3(16.3f, 0.3f, -3.4f));
-
-            g2 = MakeGate(new Vector3(17, 0, 0), 2, false, Look.Stone(new Color(0.35f, 0.33f, 0.32f)), "HallGate");
-            Use(g2.gameObject, "Examine the stone gate", () => gm.Toast("A heavy stone gate. It won't move."), 1.4f, 2.9f);
-
-            // Hidden door with a silver keyhole, opened later with the Silver Key.
-            g4 = MakeGate(new Vector3(14.5f, 0, 4), 2, true, wallMat, "HiddenDoor");
-            Build.Prim(PrimitiveType.Cube, g4.transform, new Vector3(0, 1.1f, -0.2f), new Vector3(0.12f, 0.16f, 0.04f), Build.Glow(new Color(0.8f, 0.85f, 0.9f), 0.5f), name: "SilverKeyhole");
-            Use(g4.gameObject, "Examine the wall", () =>
-            {
-                if (gm.HasItem("silver_key")) { gm.TakeItem("silver_key"); gm.SetFlag("g4"); g4.Open(); gm.Toast("The silver key turns. The wall slides open."); }
-                else ShowNote("The Wall", "A tiny silver keyhole is hidden in the stone. Around it, almost worn away:\n\n\"What is remembered is kept behind me.\"");
-            }, 1.4f, 2.9f);
-
-            if (Solved(Shadow)) { PlaceCrown(0); SetShadowSolved(true); }
-            else if (gm.HasFlag("crown_placed")) PlaceCrown(270);
-            if (gm.HasFlag("g4") || Solved(MapId)) g4.Open(true);
-        }
-
-        // A stone crown: a bar with five spikes on one edge. Its shadow makes the sun's rays when the spikes point up.
-        Transform MakeCrown(Transform parent)
-        {
-            var root = new GameObject("Crown").transform;
-            root.SetParent(parent, false);
-            var m = Look.Stone(new Color(0.75f, 0.72f, 0.65f));
-            NoColliders(Build.Prim(PrimitiveType.Cube, root, Vector3.zero, new Vector3(0.6f, 0.1f, 0.1f), m));
-            for (int i = 0; i < 5; i++)
-            {
-                float a = -60 + i * 30;
-                var p = Quaternion.Euler(0, 0, -a) * Vector3.up * 0.16f;
-                NoColliders(Build.Prim(PrimitiveType.Cube, root, p + new Vector3(0, 0.02f, 0), new Vector3(0.05f, 0.24f, 0.05f), m, new Vector3(0, 0, -a)));
-            }
-            return root;
-        }
-
-        void PlaceCrown(int angle)
-        {
-            if (crown == null) crown = MakeCrown(pieceHolder);
-            crownAngle = angle;
-            crown.localEulerAngles = new Vector3(0, 0, crownAngle);
-            pedestal.prompt = "Turn the crown";
-        }
-
-        void UsePedestal()
-        {
-            if (Solved(Shadow)) { gm.Toast("The sun on the wall glows."); return; }
-            if (crown != null)
-            {
-                crownAngle = (crownAngle + 45) % 360;
-                crown.localEulerAngles = new Vector3(0, 0, crownAngle);
-                Sfx.Play(Sfx.Turn);
-                if (crownAngle == 0) { SetShadowSolved(false); gm.SolvePuzzle(Shadow); }
-                return;
-            }
-            AskItem("Place which piece?", new[] { "crown_piece", "hand_piece", "bowl_piece" }, item =>
-            {
-                if (item == "crown_piece")
-                {
-                    gm.TakeItem(item); gm.SetFlag("crown_placed");
-                    PlaceCrown(270);
-                    gm.Toast("The crown's shadow falls on the wall. Turn it.");
-                }
-                else Wrong(Shadow, "Its shadow is nothing like the sun.");
-            });
-        }
-
-        void SetShadowSolved(bool instant)
-        {
-            Build.SetGlow(sunOutline, Build.Gold, 2f);
-            foreach (var r in sunOutline.transform.parent.GetComponentsInChildren<Renderer>()) Build.SetGlow(r, Build.Gold, 2f);
-            sunLine.text = Loc.Shape(Loc.Arabic ? "«" + Loc.T("Seven lights for the first answer") + "»" : "\"Seven lights for the first answer.\"");
-            pedestal.prompt = "Look at the sun";
-            g2.Open(instant);
-        }
 
         // ================= Symbol chamber: the great door =================
 
@@ -583,6 +459,10 @@ namespace TheChain
                 case "sun_disc": return "A flat golden sun. One ray is longer than the others, like a pointer.";
                 case "gear_1": case "gear_2": case "gear_3": return "A small brass gear from a clock.";
                 case "chain_gem_1": return "Part 1 of the Chain Stone. It glows faintly. Three more parts must be somewhere.";
+                case "chain_gem_2": return "Part 2 of the Chain Stone. It fits against part 1 like a puzzle piece.";
+                case "oil_flask": return "A small clay flask of lamp oil.";
+                case "flint": return "A piece of flint. Struck against metal, it makes sparks.";
+                case "weight_1": case "weight_2": case "weight_4": case "weight_8": return "A bronze weight. Its number is stamped on top.";
                 case "silver_key": return "Engraved on it: \"Open what remembers.\"";
                 case "star_fragment": return "A small stone point. It looks broken off something bigger.";
                 case "crown_piece": return "A stone crown with five spikes along one edge.";

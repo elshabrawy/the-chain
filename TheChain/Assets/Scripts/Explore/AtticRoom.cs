@@ -544,7 +544,7 @@ namespace TheChain
 
         protected override PuzzleDef StepHints()
         {
-            if (Solved(Box)) return null;
+            if (Solved(Box)) return HallHints();
             string step; string[] h;
             int gears = 0;
             for (int i = 1; i <= 3; i++) if (gm.HasItem("gear_" + i)) gears++;

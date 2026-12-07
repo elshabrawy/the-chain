@@ -30,7 +30,7 @@
       "title": "The First Symbol",
       "type": "ShadowMatching",
       "difficulty": "Easy",
-      "intro": "The Forgotten Temple. In the entrance hall a torch lights a single pedestal before the wall. A faint outline of a SUN glows on the stone.\n\nBroken statue pieces lie around the temple. Pick them up, place one on the pedestal in the light, then turn it.",
+      "intro": "The Forgotten Temple. The entrance hall is wide and dark. A faint outline of a SUN is carved on the north wall, an empty brazier stands before it, and a stone king watches from the corner.\n\nThe tiles, the statue, the urn and the scale are all part of one puzzle. Bring light to the sun and give it its crown.",
       "solution": "crown@90",
       "hints": [
         "Only one of the pieces has points. The Sun needs rays. Search the corners of the hall.",
