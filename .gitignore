@@ -23,3 +23,6 @@ Builds/
 *.aab
 *.log
 TheChain/.utmp/
+
+# App Review screen recording
+video.mp4
