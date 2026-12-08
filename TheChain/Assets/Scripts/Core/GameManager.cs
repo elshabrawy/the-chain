@@ -63,7 +63,7 @@ namespace TheChain
             // Shebo Tech intro, skipped by the test and capture modes
             var a0 = System.Environment.GetCommandLineArgs();
             bool tool = false;
-            foreach (var x in a0) if (x.StartsWith("-") && (x.EndsWith("-test") || x == "-capture" || x == "-explore-shots")) tool = true;
+            foreach (var x in a0) if (x.StartsWith("-") && (x.EndsWith("-test") || x == "-trailer" || x == "-capture" || x == "-explore-shots")) tool = true;
             if (!tool) SheboTechSplash.Show("The Chain", null);
 
             // Store-art capture mode (desktop builds): TheChain.exe -capture <dir> [-feature]
@@ -88,6 +88,8 @@ namespace TheChain
             if (li >= 0 && li + 1 < args.Length) StartCoroutine(AltarTest(args[li + 1]));
             int dt = System.Array.IndexOf(args, "-daily-test");
             if (dt >= 0 && dt + 1 < args.Length) StartCoroutine(DailyTest(args[dt + 1]));
+            int tr = System.Array.IndexOf(args, "-trailer");
+            if (tr >= 0 && tr + 1 < args.Length) StartCoroutine(Trailer(args[tr + 1]));
             int co = System.Array.IndexOf(args, "-cold-shots");
             if (co >= 0 && co + 1 < args.Length) StartCoroutine(ColdShots(args[co + 1]));
         }

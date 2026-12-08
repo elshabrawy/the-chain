@@ -11,7 +11,7 @@ namespace TheChain.EditorTools
     public static class AndroidBuild
     {
         public const string AppId = "com.shebotech.thechain";
-        const string Version = "1.0";
+        const string Version = "1.0.1";
         const string OutDir = "../Builds";
         // Signing file lives OUTSIDE the repo. CI can use env vars instead (see ApplySigning).
         const string SigningFile = "../../the-chain-signing/signing.json";
@@ -201,7 +201,28 @@ namespace TheChain.EditorTools
 
             var icon = MakeIcon();
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+            SetAndroidIcons(icon);
             AssetDatabase.SaveAssets();
+        }
+
+        // Unity 6 ignores SetIcons for Android: every kind (legacy, round, adaptive) must be filled in.
+        // Adaptive icons: the art fills the background layer, the foreground layer is left clear.
+        static void SetAndroidIcons(Texture2D icon)
+        {
+            const string ClearPath = "Assets/Icon/clear_fg.png";
+            if (!File.Exists(ClearPath))
+            {
+                var c = new Texture2D(432, 432, TextureFormat.RGBA32, false);
+                var px = new Color32[432 * 432];
+                c.SetPixels32(px); c.Apply();
+                File.WriteAllBytes(ClearPath, c.EncodeToPNG());
+                AssetDatabase.ImportAsset(ClearPath);
+            }
+            var clear = AssetDatabase.LoadAssetAtPath<Texture2D>(ClearPath);
+            var t = NamedBuildTarget.Android;
+            var ad = PlayerSettings.GetPlatformIcons(t, UnityEditor.Android.AndroidPlatformIconKind.Adaptive);
+            foreach (var pi in ad) pi.SetTextures(icon, clear);
+            PlayerSettings.SetPlatformIcons(t, UnityEditor.Android.AndroidPlatformIconKind.Adaptive, ad);
         }
 
         public static void AlwaysInclude(string shaderName)
