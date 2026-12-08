@@ -186,6 +186,9 @@ namespace TheChain
         protected string caption;
         protected bool canSkip = true;
         public bool InCinematic => cinematic;
+        public Vector2 autoMove;  // scripted walking, for the trailer
+        public void TestPitch(float p) => follow.pitch = p;
+        public void TestTurn(float deg) => player.Turn(deg);
 
         bool Busy => cinematic || noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
 
@@ -370,6 +373,7 @@ namespace TheChain
                 move += stick;
             }
             else stick = Vector2.zero;
+            if (autoMove != Vector2.zero) move = autoMove;
             player.input = Vector2.ClampMagnitude(move, 1f);
 
             foreach (var rt in roomTexts) if (rt.Key != null) rt.Key.enabled = rt.Value == null || rt.Value == currentArea;

@@ -37,6 +37,7 @@ namespace TheChain
 
         public static void Play(string name, float volume = 1f)
         {
+            if (rec != null) rec.Add((Time.time - recStart, name, volume));
             if (fx == null || !SoundOn) return;
             if (!clips.TryGetValue(name, out var c)) clips[name] = c = Make(name);
             fx.PlayOneShot(c, volume);
@@ -49,9 +50,121 @@ namespace TheChain
         // Ambient loop per area: 0 = menu, 1.. = puzzles.
         public static void Music(int index)
         {
+            if (recMusic != null) recMusic.Add((Time.time - recStart, index));
             if (music == null) return;
             if (!loops.TryGetValue(index, out var c)) loops[index] = c = MakeAmbient(index);
             music.CrossTo(c);
+        }
+
+        // ---------- Recording (the trailer's soundtrack is mixed offline from what the game played) ----------
+
+        static List<(float t, string name, float vol)> rec;
+        static List<(float t, int idx)> recMusic;
+        static float recStart;
+
+        public static void StartRecording(int ambientNow)
+        {
+            rec = new List<(float, string, float)>();
+            recMusic = new List<(float, int)> { (0f, ambientNow) };
+            recStart = Time.time;
+        }
+
+        static float[] Samples(AudioClip c) { var d = new float[c.samples]; c.GetData(d, 0); return d; }
+
+        // Sound effects + room ambience + a music bed with a drum hit at each cut.
+        public static float[] MixRecording(float dur, float[] cuts)
+        {
+            int n = (int)(dur * SR);
+            var mix = new float[n];
+            // ambience, crossfading like the MusicPlayer does
+            var gains = new Dictionary<int, float>();
+            int cur = recMusic.Count > 0 ? recMusic[0].idx : 0, mi = 0;
+            var amb = new Dictionary<int, float[]>();
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SR;
+                while (mi < recMusic.Count && recMusic[mi].t <= t) { cur = recMusic[mi].idx; mi++; }
+                if (!gains.ContainsKey(cur)) gains[cur] = 0;
+                var keys = new List<int>(gains.Keys);
+                foreach (var k in keys)
+                {
+                    float target = k == cur ? 0.3f : 0f;
+                    gains[k] = Mathf.MoveTowards(gains[k], target, 0.4f / SR);
+                    if (gains[k] <= 0) continue;
+                    if (!amb.TryGetValue(k, out var a)) amb[k] = a = Samples(MakeAmbient(k));
+                    mix[i] += a[i % a.Length] * gains[k];
+                }
+            }
+            foreach (var e in rec)
+            {
+                if (!clips.TryGetValue(e.name, out var c)) clips[e.name] = c = Make(e.name);
+                var d = Samples(c);
+                int at = (int)(e.t * SR);
+                for (int i = 0; i < d.Length && at + i < n; i++) if (at + i >= 0) mix[at + i] += d[i] * e.vol;
+            }
+            var bed = TrailerBed(dur, cuts);
+            for (int i = 0; i < n; i++) mix[i] += bed[i];
+            // soft limiter, then normalise
+            float peak = 0;
+            for (int i = 0; i < n; i++) { mix[i] = (float)System.Math.Tanh(mix[i] * 1.2f); peak = Mathf.Max(peak, Mathf.Abs(mix[i])); }
+            if (peak > 0) for (int i = 0; i < n; i++) mix[i] *= 0.92f / peak;
+            // fade in and out
+            for (int i = 0; i < n; i++) { float t = i / (float)SR; mix[i] *= Mathf.Clamp01(t / 0.3f) * Mathf.Clamp01((dur - t) / 0.8f); }
+            rec = null; recMusic = null;
+            return mix;
+        }
+
+        // Slow D-minor pads, a heartbeat pulse that grows, low hits at every cut and a final chord.
+        static float[] TrailerBed(float dur, float[] cuts)
+        {
+            int n = (int)(dur * SR);
+            var d = new float[n];
+            float[][] chords = { new[] { 146.8f, 174.6f, 220f, 293.7f }, new[] { 116.5f, 146.8f, 174.6f, 233.1f }, new[] { 174.6f, 220f, 261.6f, 349.2f }, new[] { 130.8f, 164.8f, 196f, 261.6f } };
+            const float ChordLen = 3.6f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SR, v = 0;
+                int ci = (int)(t / ChordLen) % 4; float tc = t % ChordLen;
+                float env = Mathf.Clamp01(tc / 1.2f) * Mathf.Clamp01((ChordLen - tc) / 0.6f + 0.35f);
+                foreach (var f in chords[ci]) v += (Mathf.Sin(2 * Mathf.PI * f * t) + 0.3f * Mathf.Sin(2 * Mathf.PI * f * 2 * t + 1) + 0.12f * Mathf.Sin(2 * Mathf.PI * f * 3 * t)) * env;
+                float grow = Mathf.Clamp01(t / (dur * 0.85f));
+                v *= 0.035f * (0.6f + 0.6f * grow);
+                // heartbeat pulse
+                float beat = t % 0.75f, beat2 = (t - 0.18f) % 0.75f;
+                v += (Mathf.Sin(2 * Mathf.PI * 52 * beat) * Mathf.Exp(-beat * 18) + (t > 0.18f ? 0.6f * Mathf.Sin(2 * Mathf.PI * 48 * beat2) * Mathf.Exp(-beat2 * 18) : 0)) * 0.22f * grow;
+                d[i] = v;
+            }
+            foreach (var c in cuts)
+            {
+                int at = (int)(c * SR);
+                for (int i = 0; i < SR * 2 && at + i < n; i++)
+                {
+                    float t = i / (float)SR;
+                    d[at + i] += (Mathf.Sin(2 * Mathf.PI * 44 * t) * Mathf.Exp(-t * 3.5f) * 0.5f + (Random.value - 0.5f) * Mathf.Exp(-t * 30) * 0.25f);
+                }
+            }
+            // final chord with bells for the title card
+            int fat = (int)((dur - 3.2f) * SR);
+            float[] fin = { 146.8f, 220f, 293.7f, 349.2f, 440f, 587.3f };
+            for (int i = 0; fat + i < n; i++)
+            {
+                float t = i / (float)SR, v = 0;
+                foreach (var f in fin) v += Bell(f, t, 0.9f);
+                d[fat + i] += v * 0.06f + Mathf.Sin(2 * Mathf.PI * 36.7f * t) * Mathf.Exp(-t * 1.5f) * 0.4f;
+            }
+            return d;
+        }
+
+        public static void WriteWav(string path, float[] d)
+        {
+            using (var f = new System.IO.BinaryWriter(System.IO.File.Create(path)))
+            {
+                int bytes = d.Length * 2;
+                f.Write(System.Text.Encoding.ASCII.GetBytes("RIFF")); f.Write(36 + bytes); f.Write(System.Text.Encoding.ASCII.GetBytes("WAVEfmt "));
+                f.Write(16); f.Write((short)1); f.Write((short)1); f.Write(SR); f.Write(SR * 2); f.Write((short)2); f.Write((short)16);
+                f.Write(System.Text.Encoding.ASCII.GetBytes("data")); f.Write(bytes);
+                foreach (var v in d) f.Write((short)(Mathf.Clamp(v, -1, 1) * 32767));
+            }
         }
 
         // ---------- Synthesis ----------
