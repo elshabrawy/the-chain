@@ -6,7 +6,8 @@ namespace TheChain
     // All audio is synthesized at runtime: no audio files needed.
     public static class Sfx
     {
-        public const string Click = "click", Wrong = "wrong", Solve = "solve", Shard = "shard", Hint = "hint", Chapter = "chapter", Turn = "turn";
+        public const string Click = "click", Wrong = "wrong", Solve = "solve", Shard = "shard", Hint = "hint", Chapter = "chapter", Turn = "turn",
+            Pickup = "pickup", Unlock = "unlock", Shatter = "shatter", Slam = "slam", Gem = "gem";
         const int SR = 22050;
 
         static AudioSource fx;
@@ -76,6 +77,71 @@ namespace TheChain
             }
             switch (name)
             {
+                case Pickup:
+                {
+                    // a bright rising "bloop" with a sparkle on top
+                    var d = new float[(int)(SR * 0.45f)];
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, f = 520 + 900 * Mathf.Min(1, t / 0.08f);
+                        d[i] = Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t * 14) * 0.3f + Bell(1568, Mathf.Max(0, t - 0.06f), 9) * (t > 0.06f ? 0.18f : 0);
+                    }
+                    return Clip(name, d);
+                }
+                case Unlock:
+                {
+                    // two metal clicks and a low thunk
+                    var d = new float[(int)(SR * 0.6f)];
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        foreach (var at in new[] { 0f, 0.09f }) { float tt = t - at; if (tt > 0) v += (Mathf.Sin(2 * Mathf.PI * 2400 * tt) * 0.5f + (Random.value - 0.5f)) * Mathf.Exp(-tt * 160) * 0.35f; }
+                        float tb = t - 0.16f; if (tb > 0) v += Mathf.Sin(2 * Mathf.PI * 82 * tb) * Mathf.Exp(-tb * 9) * 0.5f;
+                        d[i] = v;
+                    }
+                    return Clip(name, d);
+                }
+                case Shatter:
+                {
+                    // glassy crack: a burst of bright noise and falling bell shards
+                    var d = new float[(int)(SR * 2.2f)];
+                    var rnd = new System.Random(5);
+                    float[] notes = { 2637, 2093, 3136, 1760, 2794, 2349 };
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = ((float)rnd.NextDouble() - 0.5f) * Mathf.Exp(-t * 18) * 0.9f;
+                        for (int n = 0; n < notes.Length; n++) { float tn = t - 0.03f - n * 0.09f; if (tn > 0) v += Bell(notes[n], tn, 6) * 0.12f; }
+                        v += Mathf.Sin(2 * Mathf.PI * 55 * t) * Mathf.Exp(-t * 3) * 0.5f;
+                        d[i] = v * 0.6f;
+                    }
+                    return Clip(name, d);
+                }
+                case Slam:
+                {
+                    // a heavy stone door slamming far away
+                    var d = new float[(int)(SR * 1.8f)];
+                    float lp = 0;
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR; lp += ((Random.value - 0.5f) - lp) * 0.05f;
+                        d[i] = (lp * 6f * Mathf.Exp(-t * 6) + Mathf.Sin(2 * Mathf.PI * 46 * t) * Mathf.Exp(-t * 2.5f) * 0.7f) * 0.6f;
+                    }
+                    return Clip(name, d);
+                }
+                case Gem:
+                {
+                    // a part of the Chain Stone: a shimmering chord that swells
+                    var d = new float[(int)(SR * 3f)];
+                    float[] notes = { 587.3f, 740f, 880f, 1174.7f, 1480f };
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        for (int n = 0; n < notes.Length; n++) { float tn = t - n * 0.08f; if (tn > 0) v += Bell(notes[n], tn, 1.6f) * (1 + 0.3f * Mathf.Sin(tn * 20)); }
+                        v += Mathf.Sin(2 * Mathf.PI * 146.8f * t) * Mathf.Clamp01(t / 0.3f) * Mathf.Exp(-t * 1.2f) * 0.6f;
+                        d[i] = v * 0.13f;
+                    }
+                    return Clip(name, d);
+                }
                 case Click:
                 {
                     var d = new float[(int)(SR * 0.06f)];

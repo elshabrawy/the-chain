@@ -53,11 +53,18 @@ namespace TheChain
             cam.fieldOfView = 50;
             cam.gameObject.AddComponent<AudioListener>();
             sway = cam.gameObject.AddComponent<CameraSway>();
+            cam.gameObject.AddComponent<PostFx>();
 
             Look.Atmosphere();
             QualitySettings.shadowDistance = 30;
             Sfx.Init(this);
             ShowBackdrop();
+
+            // Shebo Tech intro, skipped by the test and capture modes
+            var a0 = System.Environment.GetCommandLineArgs();
+            bool tool = false;
+            foreach (var x in a0) if (x.StartsWith("-") && (x.EndsWith("-test") || x == "-capture" || x == "-explore-shots")) tool = true;
+            if (!tool) SheboTechSplash.Show("The Chain", null);
 
             // Store-art capture mode (desktop builds): TheChain.exe -capture <dir> [-feature]
             var args = System.Environment.GetCommandLineArgs();
@@ -77,6 +84,10 @@ namespace TheChain
             if (si >= 0 && si + 1 < args.Length) StartCoroutine(SymbolTest(args[si + 1]));
             int pi = System.Array.IndexOf(args, "-pillar-test");
             if (pi >= 0 && pi + 1 < args.Length) StartCoroutine(PillarTest(args[pi + 1]));
+            int li = System.Array.IndexOf(args, "-altar-test");
+            if (li >= 0 && li + 1 < args.Length) StartCoroutine(AltarTest(args[li + 1]));
+            int co = System.Array.IndexOf(args, "-cold-shots");
+            if (co >= 0 && co + 1 < args.Length) StartCoroutine(ColdShots(args[co + 1]));
         }
 
         bool featureMode;
@@ -165,6 +176,79 @@ namespace TheChain
             lv.TestMoveTo(new Vector3(24, 0.05f, 3.6f));
             lv.TestUse("Take: Chain Stone (3/4)");
             Check("gem part 3", HasItem("chain_gem_3"));
+            Application.Quit();
+        }
+
+        // Shots of the intro (desktop builds): TheChain.exe -cold-shots <dir>. Splash, menu, then the opening scene.
+        System.Collections.IEnumerator ColdShots(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            void Shot(string name) => ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"), ShotScale);
+            yield return new WaitForSeconds(1.6f); Shot("1_splash");
+            yield return new WaitForSeconds(2.4f); Shot("2_menu");
+            yield return new WaitForSeconds(0.5f);
+            OpenExplore(0);
+            yield return new WaitForSeconds(1.2f); Shot("3_stone");
+            yield return new WaitForSeconds(1.6f); Shot("4_shatter");
+            yield return new WaitForSeconds(1.6f); Shot("5_sealed");
+            yield return new WaitForSeconds(3.5f); Shot("6_after");
+            yield return new WaitForSeconds(0.5f);
+            Application.Quit();
+        }
+
+        // Test mode (desktop builds): TheChain.exe -altar-test <dir>. The altar from a save where the map room is done.
+        System.Collections.IEnumerator AltarTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            foreach (var id in new[] { "c1_p0_box", "c1_p1_shadow", "c1_p2_door", "c1_p3_sequence", "c1_p4_map" }) Save.Stat(id).solved = true;
+            foreach (var it in new[] { "chain_gem_1", "chain_gem_2", "chain_gem_3", "chain_gem_4", "star_fragment" }) GiveItem(it);
+            SetFlag("g1");
+            var wait = new WaitForSeconds(1.5f);
+            yield return wait;
+            foreach (var p0 in chapters[0].puzzles) SetFlag("seen_" + p0.id);
+            OpenExplore(0);
+            int n = 0;
+            System.Collections.IEnumerator Shot(string name)
+            {
+                yield return wait;
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, (n++).ToString("00") + "_" + name + ".png"), ShotScale);
+                yield return new WaitForSeconds(0.4f);
+            }
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            var lv = level;
+            const string master = "c1_master";
+
+            lv.TestMoveTo(new Vector3(11, 0.05f, 18.4f));
+            lv.TestUse("Turn the altar lock"); lv.TestCode("5317");
+            Check("lock opens", HasFlag("altar_lock"));
+            lv.TestMoveTo(new Vector3(12.9f, 0.05f, 18.4f));
+            lv.TestUse("Use the broken star"); lv.TestChoose("star_fragment");
+            Check("star whole, not solved yet", HasFlag("star_whole") && !Save.Stat(master).solved);
+            yield return Shot("star");
+
+            Vector3[] hp = { new Vector3(9.2f, 0.05f, 17.9f), new Vector3(14.8f, 0.05f, 17.9f), new Vector3(9.2f, 0.05f, 22.2f), new Vector3(14.8f, 0.05f, 22.2f) };
+            string[] right = { "chain_gem_3", "chain_gem_1", "chain_gem_4", "chain_gem_2" };
+            lv.TestMoveTo(hp[0]);
+            lv.TestUse("Set a part of the Chain Stone"); lv.TestChoose("chain_gem_1");
+            Check("wrong part refused", !HasFlag("hollow0") && HasItem("chain_gem_1"));
+            yield return Shot("hollow");
+            for (int i = 0; i < 4; i++)
+            {
+                lv.TestMoveTo(hp[i]);
+                lv.TestUse("Set a part of the Chain Stone"); lv.TestChoose(right[i]);
+                Check("hollow " + i, HasFlag("hollow" + i));
+            }
+            Check("finale playing", lv.InCinematic);
+            lv.TestMoveTo(new Vector3(12, 0.05f, 17.6f));
+            yield return new WaitForSeconds(2.6f);
+            yield return Shot("finale");
+            yield return new WaitForSeconds(3.5f);
+            Check("chapter solved", Save.Stat(master).solved);
+            Check("chain link in journal", Save.journal.Contains("link|" + master));
+            yield return Shot("outro");
             Application.Quit();
         }
 
@@ -557,13 +641,49 @@ namespace TheChain
             if (view == View.Explore)
             {
                 // While exploring, a solved stage is a short message; only the chapter's end stops the game.
-                if (string.IsNullOrEmpty(d.outro)) { Toast(Loc.T("Puzzle solved!") + "  +" + d.rewardCoins + " " + Loc.T("coins"), 3f); return; }
+                AddJournal("link|" + id);
+                SaveSystem.Save(Save);
+                Haptics.Heavy();
+                if (string.IsNullOrEmpty(d.outro)) { banner = id; bannerGem = null; bannerStart = Time.time; bannerUntil = Time.time + 4.5f; return; }
                 current = d; outroSeen = false;
             }
             Invoke(nameof(ShowSolved), 1.4f);
         }
 
         void ShowSolved() => showSolved = true;
+
+        // A banner over the explore view: a finished room (with its stars), or a part of the Chain Stone.
+        string banner, bannerGem; float bannerUntil, bannerStart;
+        public void GemFound(string item) { bannerGem = item; banner = null; bannerStart = Time.time; bannerUntil = Time.time + 3.5f; }
+
+        void DrawBanner()
+        {
+            if (Time.time > bannerUntil || (banner == null && bannerGem == null)) return;
+            float t = Time.time - bannerStart, k = Mathf.Clamp01(t * 3f), pop = 1 + 0.15f * Mathf.Sin(Mathf.Clamp01(t * 2.5f) * Mathf.PI);
+            float a = Mathf.Clamp01((bannerUntil - Time.time) * 2f);
+            var c0 = GUI.color; GUI.color = new Color(1, 1, 1, a * k);
+            float w = 560 * pop, h = 170 * pop;
+            var r = new Rect(vw / 2 - w / 2, 150, w, h);
+            GUI.Box(r, GUIContent.none, panelStyle);
+            if (banner != null)
+            {
+                var s = Save.Stat(banner);
+                Text(new Rect(r.x, r.y + 10, r.width, 40), "Room complete!", new GUIStyle(title) { fontSize = 30 });
+                Text(new Rect(r.x, r.y + 48, r.width, 30), DefTitle(banner), new GUIStyle(body) { alignment = TextAnchor.MiddleCenter }, false);
+                int shown = Mathf.Clamp((int)(t * 4f), 0, s.Stars);
+                GUI.Label(new Rect(r.x, r.y + 78, r.width, 50), Stars(shown), new GUIStyle(title) { fontSize = 44, font = null });
+                Text(new Rect(r.x, r.y + 128, r.width, 30), "+" + Def(banner).rewardCoins + " " + Loc.T("coins") + "   " + (s.solvedWithoutHints ? "" : Loc.T("Tip: solve without hints for another star.")), new GUIStyle(small) { alignment = TextAnchor.MiddleCenter }, false);
+            }
+            else
+            {
+                int have = 0; for (int i = 1; i <= 4; i++) if (HasItem("chain_gem_" + i)) have++;
+                Text(new Rect(r.x, r.y + 14, r.width, 40), "The Chain Stone", new GUIStyle(title) { fontSize = 30 });
+                string row = ""; for (int i = 1; i <= 4; i++) row += HasItem("chain_gem_" + i) ? "● " : "○ ";
+                GUI.Label(new Rect(r.x, r.y + 56, r.width, 56), row.Trim(), new GUIStyle(title) { fontSize = 48, font = null, normal = { textColor = new Color(0.6f, 0.85f, 1f) } });
+                Text(new Rect(r.x, r.y + 116, r.width, 34), have == 4 ? Loc.T("All four parts! Bring them to the altar.") : Loc.T("Part") + " " + have + " / 4", new GUIStyle(body) { alignment = TextAnchor.MiddleCenter }, false);
+            }
+            GUI.color = c0;
+        }
 
         // ---------- Explore API (used by walkable chapters) ----------
 
@@ -618,6 +738,7 @@ namespace TheChain
             if (level == null) return;
             if (!showHint) current = level.CurrentStage;
             level.DrawGUI(vw);
+            if (!level.InCinematic) DrawBanner();
             if (showSolved) DrawSolved();
             if (showHint) DrawHint();
             if (showJournal) DrawJournal();
@@ -644,6 +765,7 @@ namespace TheChain
         {
             var parts = entryRef.Split('|');
             if (parts.Length == 2 && parts[0] == "intro" && int.TryParse(parts[1], out int ci) && ci < chapters.Length) return chapters[ci].intro;
+            if (parts.Length == 2 && parts[0] == "link") return ChainLink(parts[1]);
             if (parts.Length == 2 && parts[0] == "shard") return Loc.T("Relic Shard found in") + " \"" + (Def(parts[1])?.title ?? parts[1]) + "\".";
             if (parts.Length == 3)
             {
@@ -653,6 +775,28 @@ namespace TheChain
                 if (arr != null && i < arr.Length) return arr[i];
             }
             return entryRef; // legacy plain-text entry
+        }
+
+        // "Every answer creates another question": each solved room's answer is kept as a link of the chain.
+        public static string LinkAnswer(string id)
+        {
+            switch (id)
+            {
+                case "c1_p0_box": return "142";
+                case "c1_p1_shadow": return "XI";
+                case "c1_p2_door": return "SUN · EYE · MOON";
+                case "c1_p3_sequence": return "97";
+                case "c1_p4_map": return "7 · 1 · 3 · 5";
+                case "c1_master": return "5317";
+                default: return null;
+            }
+        }
+
+        string ChainLink(string id)
+        {
+            var ans = LinkAnswer(id);
+            string t = Loc.T("Link of the chain") + ": " + (Def(id)?.title ?? id);
+            return ans == null ? t : t + "  —  " + Loc.T("answer") + ": " + ans;
         }
 
         public PuzzleDef Def(string id)
@@ -891,6 +1035,9 @@ namespace TheChain
             if (Btn(new Rect(x, y + step * 2, 320, h), "Journal")) { GoTo(View.Map); showJournal = true; }
             if (Btn(new Rect(x, y + step * 3, 320, h), "Settings")) GoTo(View.Settings);
             Text(new Rect(24, vh - 50, 400, 36), Loc.T("Coins") + ": " + Save.coins, gold, false);
+            var hp = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
+            hp.normal.textColor = new Color(0.8f, 0.75f, 0.6f, 0.55f + 0.25f * Mathf.Sin(Time.time * 2f));
+            Text(new Rect(0, vh - 50, vw, 36), "Best played with headphones", hp);
         }
 
         // In a free-order chapter a solved room leads back to the hall instead of a fixed next room.
@@ -905,11 +1052,11 @@ namespace TheChain
 
         void DrawSettings()
         {
-            var r = new Rect(vw / 2 - 300, 110, 600, 480);
+            var r = new Rect(vw / 2 - 300, 40, 600, 640);
             GUI.Box(r, GUIContent.none, panelStyle);
-            Text(new Rect(r.x, r.y + 20, r.width, 50), "Settings", title);
+            Text(new Rect(r.x, r.y + 14, r.width, 50), "Settings", title);
 
-            float y = r.y + 100, lx = r.x + 40, bx = r.x + 300;
+            float y = r.y + 84, lx = r.x + 40, bx = r.x + 300;
             Text(new Rect(lx, y, 240, 55), "Language", new GUIStyle(gold) { alignment = TextAnchor.MiddleLeft });
             if (Btn(new Rect(bx, y, 120, 55), "English") && Loc.Arabic) SetLanguage("en");
             if (GUI.Button(new Rect(bx + 135, y, 120, 55), Loc.Shape("العربية"), button) && !Loc.Arabic) { Sfx.Play(Sfx.Click); SetLanguage("ar"); }
@@ -921,6 +1068,14 @@ namespace TheChain
             y += 80;
             Text(new Rect(lx, y, 240, 55), "Sound effects", new GUIStyle(gold) { alignment = TextAnchor.MiddleLeft });
             if (Btn(new Rect(bx, y, 255, 55), Sfx.SoundOn ? "On" : "Off")) Sfx.SoundOn = !Sfx.SoundOn;
+
+            y += 80;
+            Text(new Rect(lx, y, 240, 55), "Vibration", new GUIStyle(gold) { alignment = TextAnchor.MiddleLeft });
+            if (Btn(new Rect(bx, y, 255, 55), Haptics.On ? "On" : "Off")) { Haptics.On = !Haptics.On; Haptics.Light(); }
+
+            y += 80;
+            Text(new Rect(lx, y, 240, 55), "Visual effects", new GUIStyle(gold) { alignment = TextAnchor.MiddleLeft });
+            if (Btn(new Rect(bx, y, 255, 55), PostFx.On ? "On" : "Off")) PostFx.On = !PostFx.On;
 
             y += 80;
             if (Btn(new Rect(lx, y, 255, 55), "Reset Progress")) { SaveSystem.Reset(); Save = SaveSystem.Load(); SetChapter(0); Toast("Progress reset."); }

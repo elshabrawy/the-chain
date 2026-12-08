@@ -376,7 +376,7 @@ namespace TheChain
             foreach (var r in gem4.GetComponentsInChildren<Renderer>()) r.material = Build.Glow(new Color(0.9f, 0.3f, 1f), 1.8f);
             foreach (var l in gem4.GetComponentsInChildren<Light>()) l.color = new Color(0.9f, 0.3f, 1f);
             gem4.AddComponent<Spin>().speed = new Vector3(0, 60, 0);
-            Pickup(gem4, "chain_gem_4", "You found PART 4 of the CHAIN STONE! The Chain Stone is whole.").markerHeight = 0.4f;
+            Pickup(gem4, "chain_gem_4", "You found PART 4 of the CHAIN STONE! All four parts are yours.").markerHeight = 0.4f;
             gem4.SetActive(Solved(Seq) && !gm.HasItem("chain_gem_4") && !gm.HasFlag("gem4_taken"));
 
             if (Solved(Seq)) OpenChest(true);
@@ -392,7 +392,7 @@ namespace TheChain
 
         PuzzleDef PillarHints()
         {
-            if (Solved(Seq)) return null;
+            if (Solved(Seq)) return AltarHints();
             bool have(int n) => gm.HasItem(Tablet(n)) || HasTabletPlaced(n);
             string step; string[] h;
             if (!gm.HasFlag("brick_out"))

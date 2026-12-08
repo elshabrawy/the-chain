@@ -78,6 +78,8 @@ namespace TheChain
             lantern.transform.localPosition = new Vector3(0, 2.2f, -0.4f);
             lantern.type = LightType.Point; lantern.range = 7f; lantern.intensity = 1.1f;
             lantern.color = new Color(1f, 0.82f, 0.6f);
+
+            MaybeColdOpen();
         }
 
         // ================= Geometry helpers =================
@@ -295,6 +297,7 @@ namespace TheChain
             Spot(new Vector3(12.9f, 0, 19.2f), "Use the broken star", () =>
             {
                 if (Solved(Master)) { gm.Toast("The chain is closed."); return; }
+                if (gm.HasFlag("star_whole")) { gm.Toast("The star is whole. Now the four hollows wait for the parts of the Chain Stone."); return; }
                 if (!gm.HasFlag("altar_lock")) { gm.Toast("A stone lock still covers the star."); return; }
                 if (!gm.HasItem("star_fragment")) { gm.Toast("One point of the star is missing."); return; }
                 AskItem("Use which item?", new[] { "star_fragment", "bronze_key", "silver_key", "crown_piece", "hand_piece", "bowl_piece" }, item =>
@@ -302,12 +305,16 @@ namespace TheChain
                     if (item != "star_fragment") { Wrong(Master, "It doesn't fit."); return; }
                     gm.TakeItem("star_fragment");
                     StarWhole();
-                    gm.SolvePuzzle(Master);
+                    gm.SetFlag("star_whole");
+                    Juice.Burst(new Vector3(12.8f, 1.2f, 21), new Color(1f, 0.6f, 0.2f), 60);
+                    Sfx.Play(Sfx.Unlock); Haptics.Heavy();
+                    gm.Toast("The star blazes. Around the altar, four hollows begin to glow. Each is marked with an answer...", 5f);
                 });
             }, 0.9f, 1.6f);
 
-            if (Solved(Master)) { lockStone.SetActive(false); StarWhole(); }
+            if (Solved(Master) || gm.HasFlag("star_whole")) { lockStone.SetActive(false); StarWhole(); }
             else if (gm.HasFlag("altar_lock")) lockStone.SetActive(false);
+            BuildHollows();
         }
 
         void StarWhole()

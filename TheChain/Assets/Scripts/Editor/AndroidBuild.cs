@@ -196,6 +196,8 @@ namespace TheChain.EditorTools
             AlwaysInclude("Standard");
             AlwaysInclude("Legacy Shaders/Particles/Additive");
             AlwaysInclude("Sprites/Default");
+            PlayerSettings.SplashScreen.show = false;
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0x0F / 255f, 0x0E / 255f, 0x2A / 255f);
 
             var icon = MakeIcon();
             PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);

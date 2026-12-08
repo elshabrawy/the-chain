@@ -13,7 +13,7 @@ namespace TheChain
         protected ChapterData chapter;
         protected ExplorePlayer player;
         protected Camera cam;
-        FollowCam follow;
+        protected FollowCam follow;
 
         readonly List<Interactable> interactables = new List<Interactable>();
         Interactable near;
@@ -87,8 +87,10 @@ namespace TheChain
         protected Interactable Pickup(GameObject go, string item, string message)
         {
             Interactable it = null;
+            Juice.Glint(go, item.StartsWith("chain_gem") ? new Color(0.7f, 0.9f, 1f) : new Color(1f, 0.85f, 0.5f));
             it = Use(go, Loc.T("Take:") + " " + Loc.T(ItemName(item)), () =>
             {
+                Juice.Burst(go.transform.position, item.StartsWith("chain_gem") ? new Color(0.6f, 0.85f, 1f) : Build.Gold, item.StartsWith("chain_gem") ? 90 : 35);
                 Take(item, message);
                 it.on = false;
                 go.SetActive(false);
@@ -100,7 +102,8 @@ namespace TheChain
         {
             gm.GiveItem(item);
             gm.Toast(message ?? Loc.T("You take the") + " " + Loc.T(ItemName(item)) + ".");
-            Sfx.Play(Sfx.Shard, 0.6f);
+            if (item.StartsWith("chain_gem")) { Sfx.Play(Sfx.Gem); Haptics.Heavy(); gm.GemFound(item); }
+            else { Sfx.Play(Sfx.Pickup, 0.8f); Haptics.Light(); }
         }
 
         protected GameObject Shard(string stageId, Vector3 pos)
@@ -154,6 +157,7 @@ namespace TheChain
         {
             gm.RegisterWrong(stageId);
             gm.Toast(message);
+            Haptics.Light();
         }
 
         protected bool Solved(string stageId) => gm.Save.Stat(stageId).solved;
@@ -177,7 +181,13 @@ namespace TheChain
             chooseTitle = title; choosePick = pick;
         }
 
-        bool Busy => noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
+        // A short scripted moment (the opening, the finale): no controls, just a caption.
+        protected bool cinematic;
+        protected string caption;
+        protected bool canSkip = true;
+        public bool InCinematic => cinematic;
+
+        bool Busy => cinematic || noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
 
         // ---------- Inspecting (zoomed in on one object) ----------
 
@@ -331,7 +341,7 @@ namespace TheChain
         {
             var ray = cam.ScreenPointToRay(screen);
             if (!Physics.Raycast(ray, out var hit, 30f)) return;
-            if (inspecting != null) { inspecting.tap?.Invoke(hit.collider.name); return; }
+            if (inspecting != null) { Haptics.Light(); inspecting.tap?.Invoke(hit.collider.name); return; }
             var it = hit.collider.GetComponentInParent<Interactable>();
             // Tapping furniture that has no use of its own: use the thing the player is standing at, if it's that piece.
             if ((it == null || !it.on) && near != null && (hit.point - near.transform.position).magnitude < 2.5f) it = near;
@@ -414,6 +424,7 @@ namespace TheChain
             var d = gm.Def(stageId);
             if (d == null) return;
             gm.StartStage(stageId);
+            Sfx.Music(20 + System.Array.IndexOf(chapter.puzzles, d));
             string flag = "seen_" + stageId;
             if (!gm.HasFlag(flag))
             {
@@ -430,6 +441,13 @@ namespace TheChain
         {
             vw = vwidth;
             float vh = RefHeight;
+            if (cinematic)
+            {
+                if (!string.IsNullOrEmpty(caption))
+                    gm.Text(new Rect(60, vh - 190, vw - 120, 120), caption, new GUIStyle(gm.TitleStyle) { fontSize = 30, wordWrap = true }, true);
+                if (canSkip) gm.Text(new Rect(vw - 260, vh - 50, 240, 30), "Tap to skip", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleRight });
+                return;
+            }
 
             if (lensOn && inspecting != null)
             {
@@ -531,7 +549,9 @@ namespace TheChain
         // ---------- Hooks for the automated playthrough test (desktop test builds only) ----------
         public bool TestUse(string prompt)
         {
-            var i = interactables.Find(x => x != null && x.on && x.prompt.StartsWith(prompt));
+            var all = interactables.FindAll(x => x != null && x.on && x.prompt.StartsWith(prompt));
+            all.Sort((a, b) => (a.transform.position - player.transform.position).sqrMagnitude.CompareTo((b.transform.position - player.transform.position).sqrMagnitude));
+            var i = all.Count > 0 ? all[0] : null;
             if (i == null) { Debug.Log("[TEST] no usable thing: " + prompt); return false; }
             i.use();
             return true;
