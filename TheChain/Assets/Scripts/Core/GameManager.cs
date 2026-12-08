@@ -3,9 +3,9 @@ using UnityEngine;
 namespace TheChain
 {
     // Boots the game in any scene, owns progress, and draws all menus/HUD.
-    public class GameManager : MonoBehaviour
+    public partial class GameManager : MonoBehaviour
     {
-        enum View { Menu, Map, Puzzle, Settings, Explore }
+        enum View { Menu, Map, Puzzle, Settings, Explore, Daily }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -86,6 +86,8 @@ namespace TheChain
             if (pi >= 0 && pi + 1 < args.Length) StartCoroutine(PillarTest(args[pi + 1]));
             int li = System.Array.IndexOf(args, "-altar-test");
             if (li >= 0 && li + 1 < args.Length) StartCoroutine(AltarTest(args[li + 1]));
+            int dt = System.Array.IndexOf(args, "-daily-test");
+            if (dt >= 0 && dt + 1 < args.Length) StartCoroutine(DailyTest(args[dt + 1]));
             int co = System.Array.IndexOf(args, "-cold-shots");
             if (co >= 0 && co + 1 < args.Length) StartCoroutine(ColdShots(args[co + 1]));
         }
@@ -176,6 +178,51 @@ namespace TheChain
             lv.TestMoveTo(new Vector3(24, 0.05f, 3.6f));
             lv.TestUse("Take: Chain Stone (3/4)");
             Check("gem part 3", HasItem("chain_gem_3"));
+            Application.Quit();
+        }
+
+        // Test mode (desktop builds): TheChain.exe -daily-test <dir>. Plays today's Daily Chain and shares the result.
+        System.Collections.IEnumerator DailyTest(string dir)
+        {
+            System.IO.Directory.CreateDirectory(dir);
+            Sfx.MusicOn = false; Sfx.SoundOn = false;
+            DailySave.Reset();
+            void Check(string what, bool ok) => Debug.Log("[TEST] " + (ok ? "PASS " : "FAIL ") + what);
+            void Shot(string name) => ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, name + ".png"), ShotScale);
+            // the generator: every day a valid, rising chain with an answer under 10000
+            bool allOk = true;
+            for (int d = 1; d <= 400; d++) { var pz = DailyChain.Make(d); for (int i = 0; i < 5; i++) if (pz.terms[i] <= 0 || pz.terms[i] >= pz.terms[i + 1]) allOk = false; if (pz.Answer > 9999) allOk = false; }
+            Check("400 days of valid chains", allOk);
+            Check("same chain for the same day", DailyChain.Make(9).Answer == DailyChain.Make(9).Answer);
+            yield return new WaitForSeconds(1f);
+            OpenDaily();
+            yield return new WaitForSeconds(1.2f);
+            int coins0 = Save.coins;
+            long ans = dailyPuzzle.Answer;
+            DailyGuess((int)ans + 1);
+            Check("wrong guess: too high", dailyFeedback.Contains(Loc.T("too high")) && !daily.done);
+            dailyShowHint = true;
+            yield return new WaitForSeconds(0.8f); Shot("1_playing");
+            DailyGuess((int)ans);
+            Check("solved, streak 1", daily.won && daily.streak == 1 && daily.played == 1);
+            Check("coins rewarded", Save.coins == coins0 + 25);
+            Check("stays solved today", DailySave.Load().done);
+            yield return new WaitForSeconds(0.8f); Shot("2_done");
+            ShareCard("daily");
+            yield return new WaitForSeconds(1.5f);
+            Check("daily picture saved", System.IO.Directory.GetFiles(Application.persistentDataPath, "share_*.png").Length > 0);
+            foreach (var f in System.IO.Directory.GetFiles(Application.persistentDataPath, "share_*.png")) System.IO.File.Copy(f, System.IO.Path.Combine(dir, "3_" + System.IO.Path.GetFileName(f)), true);
+            foreach (var f in System.IO.Directory.GetFiles(Application.persistentDataPath, "share_*.png")) System.IO.File.Delete(f);
+            // chapter card from a save part-way through
+            SaveSystem.Reset(); Save = SaveSystem.Load();
+            Save.Stat("c1_p0_box").solved = true; Save.Stat("c1_p0_box").solvedWithoutHints = true; Save.Stat("c1_p1_shadow").solved = true;
+            GiveItem("chain_gem_1"); GiveItem("chain_gem_2");
+            ShareCard("chapter");
+            yield return new WaitForSeconds(1.5f);
+            var cards = System.IO.Directory.GetFiles(Application.persistentDataPath, "share_*.png");
+            Check("chapter picture saved", cards.Length > 0);
+            foreach (var f in cards) { System.IO.File.Copy(f, System.IO.Path.Combine(dir, "4_" + System.IO.Path.GetFileName(f)), true); System.IO.File.Delete(f); }
+            DailySave.Reset();
             Application.Quit();
         }
 
@@ -991,6 +1038,7 @@ namespace TheChain
             vw = Screen.width / scale; vh = RefHeight;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
 
+            if (shareMode != null) { DrawShareCard(); return; }
             GUI.DrawTexture(new Rect(0, 0, vw, vh), vignette);
 
             switch (view)
@@ -1000,6 +1048,7 @@ namespace TheChain
                 case View.Puzzle: DrawPuzzle(); break;
                 case View.Settings: DrawSettings(); break;
                 case View.Explore: DrawExplore(); break;
+                case View.Daily: DrawDaily(); break;
             }
 
             if (Time.time < toastUntil)
@@ -1029,11 +1078,14 @@ namespace TheChain
             Text(new Rect(0, 80, vw, 80), "THE CHAIN", new GUIStyle(title) { fontSize = 72 });
             Text(new Rect(0, 158, vw, 40), "Connected Minds", new GUIStyle(body) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Italic, normal = { textColor = new Color(0.8f, 0.75f, 0.6f) } });
 
-            float x = vw / 2 - 160, y = 250, h = 62, step = 74;
+            float x = vw / 2 - 160, y = 226, h = 58, step = 68;
             if (Btn(new Rect(x, y, 320, h), "Continue")) Continue();
-            if (Btn(new Rect(x, y + step, 320, h), "Chapters")) GoTo(View.Map);
-            if (Btn(new Rect(x, y + step * 2, 320, h), "Journal")) { GoTo(View.Map); showJournal = true; }
-            if (Btn(new Rect(x, y + step * 3, 320, h), "Settings")) GoTo(View.Settings);
+            var dl = DailySave.Load();
+            if (Btn(new Rect(x, y + step, 320, h), dl.done ? "Daily Chain: solved" : "Daily Chain")) OpenDaily();
+            if (!dl.done) { var c1 = GUI.color; GUI.color = new Color(1, 1, 1, 0.6f + 0.4f * Mathf.Sin(Time.time * 4)); GUI.Label(new Rect(x + 290, y + step - 6, 40, 30), "●", new GUIStyle(gold) { font = null, normal = { textColor = new Color(1f, 0.45f, 0.35f) } }); GUI.color = c1; }
+            if (Btn(new Rect(x, y + step * 2, 320, h), "Chapters")) GoTo(View.Map);
+            if (Btn(new Rect(x, y + step * 3, 320, h), "Journal")) { GoTo(View.Map); showJournal = true; }
+            if (Btn(new Rect(x, y + step * 4, 320, h), "Settings")) GoTo(View.Settings);
             Text(new Rect(24, vh - 50, 400, 36), Loc.T("Coins") + ": " + Save.coins, gold, false);
             var hp = new GUIStyle(small) { alignment = TextAnchor.MiddleCenter };
             hp.normal.textColor = new Color(0.8f, 0.75f, 0.6f, 0.55f + 0.25f * Mathf.Sin(Time.time * 2f));
@@ -1142,6 +1194,7 @@ namespace TheChain
             Text(new Rect(0, y - 50, vw, 40), Loc.T("Stars") + ": " + totalStars + " / " + (n * 3) + "      " + Loc.T("Coins") + ": " + Save.coins, new GUIStyle(gold) { alignment = TextAnchor.MiddleCenter }, false);
             string msg = Save.Stat(data.puzzles[n - 1].id).solved ? data.completeText : data.goalText;
             Text(new Rect(0, y, vw, 60), msg ?? "", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter }, false);
+            if (chapterIdx == 0 && totalStars > 0 && !showJournal && Btn(new Rect(vw - 230, vh - 76, 210, 56), "Share")) ShareCard("chapter");
         }
 
         void DrawChapterTabs()
@@ -1298,7 +1351,8 @@ namespace TheChain
             var r = Overlay(780, 540);
             Text(new Rect(r.x, r.y + 18, r.width, 50), "Chapter Complete", title);
             Text(new Rect(r.x + 40, r.y + 84, r.width - 80, 340), current.outro, new GUIStyle(body) { alignment = TextAnchor.UpperCenter }, false);
-            if (Btn(new Rect(r.x + r.width / 2 - 100, r.yMax - 78, 200, 56), "Continue")) outroSeen = true;
+            if (Btn(new Rect(r.x + r.width / 2 - 210, r.yMax - 78, 200, 56), "Share")) ShareCard("chapter");
+            if (Btn(new Rect(r.x + r.width / 2 + 10, r.yMax - 78, 200, 56), "Continue")) outroSeen = true;
         }
 
         // Rooms can show an image overlay (e.g. the letter's sigil).
