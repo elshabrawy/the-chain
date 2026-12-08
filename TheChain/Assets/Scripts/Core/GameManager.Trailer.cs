@@ -46,7 +46,7 @@ namespace TheChain
             }
             System.Collections.IEnumerator Taps(float gap, params string[] parts)
             {
-                foreach (var p in parts) { level.TestTap(p); yield return Hold(gap); }
+                foreach (var p in parts) { level.TestTap(p); level.TestCloseNote(); yield return Hold(gap); }
             }
 
             yield return new WaitForSeconds(2f);   // past the splash, not recorded
@@ -67,11 +67,11 @@ namespace TheChain
             level.TestUse("Search the coat"); level.TestUse("Lift the rug corner");
             level.TestUse("Look closer: Bookshelf");
             yield return Hold(0.8f);
-            level.TestTap("Vase");
+            level.TestTap("Vase"); level.TestCloseNote();
             yield return Hold(1.4f);
             yield return Taps(0.45f, "Book_Blue", "Book_Yellow", "Book_Red", "Book_Green");
             yield return Hold(1.2f);
-            level.TestTap("Lens");
+            level.TestTap("Lens"); level.TestCloseNote();
             yield return Hold(1.2f);
 
             // 3. The hall
@@ -85,7 +85,7 @@ namespace TheChain
             yield return Hold(0.6f);
             level.TestUse("Look closer: Statue");
             yield return Hold(1.0f);
-            level.TestTap("OilFlask");
+            level.TestTap("OilFlask"); level.TestCloseNote();
             yield return Hold(1.4f);
             level.TestCloseInspect();
             level.TestUse("Use the brazier");
@@ -142,7 +142,8 @@ namespace TheChain
             Debug.Log("[TRAILER] frames " + trailerFrame + " cuts " + string.Join(",", cuts));
             System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "cuts.txt"), string.Join("\n", cuts.ConvertAll(c => c.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture))));
             cuts.Add(dur - 3.4f);
-            Sfx.WriteWav(System.IO.Path.Combine(dir, "soundtrack.wav"), Sfx.MixRecording(dur, cuts.ToArray()));
+            try { Sfx.WriteWav(System.IO.Path.Combine(dir, "soundtrack.wav"), Sfx.MixRecording(dur, cuts.ToArray())); }
+            catch (System.Exception e) { System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "error.txt"), e.ToString()); }
             Debug.Log("[TRAILER] done");
             Application.Quit();
         }
