@@ -17,9 +17,7 @@ namespace TheChain
     {
         const string Box = "c1_p0_box", Shadow = "c1_p1_shadow", Door = "c1_p2_door", Seq = "c1_p3_sequence", Master = "c1_master";
         const string MapId = "c1_p4_map";
-        const float H = 3.0f, Low = H, T = 0.3f;
 
-        Material wallMat, floorMat, woodMat, woodFloor, goldGlow;
 
         // --- state objects
         Transform chestLid;
@@ -33,8 +31,6 @@ namespace TheChain
         TextMesh altarNode;
         Renderer starGap;
 
-        static readonly Build.Sym[] Syms = { Build.Sym.Sun, Build.Sym.Eye, Build.Sym.Moon, Build.Sym.Star };
-        static readonly string[] SymNames = { "SUN", "EYE", "MOON", "STAR" };
 
         protected override void BuildLevel()
         {
@@ -72,104 +68,10 @@ namespace TheChain
             }
             Spawn(spawn, 0);
 
-            // A lantern the explorer carries, so rooms are never pitch dark.
-            var lantern = new GameObject("Lantern").AddComponent<Light>();
-            lantern.transform.SetParent(player.transform, false);
-            lantern.transform.localPosition = new Vector3(0, 2.2f, -0.4f);
-            lantern.type = LightType.Point; lantern.range = 7f; lantern.intensity = 1.1f;
-            lantern.color = new Color(1f, 0.82f, 0.6f);
+            Lantern();
 
             MaybeColdOpen();
         }
-
-        // ================= Geometry helpers =================
-
-        struct Gap { public float c, w; public Gap(float c, float w) { this.c = c; this.w = w; } }
-
-        GameObject Cube(Vector3 pos, Vector3 size, Material m, string name = null) => Build.Prim(PrimitiveType.Cube, transform, pos, size, m, name: name);
-
-        // Wall running along X at depth z, with gaps.
-        void WallX(float z, float x0, float x1, float h, params Gap[] gaps)
-        {
-            float cur = x0;
-            var list = new List<Gap>(gaps); list.Sort((a, b) => a.c.CompareTo(b.c));
-            foreach (var g in list)
-            {
-                float end = g.c - g.w / 2;
-                if (end > cur + 0.01f) Cube(new Vector3((cur + end) / 2, h / 2, z), new Vector3(end - cur, h, T), wallMat);
-                if (h > 2.8f) Cube(new Vector3(g.c, (2.75f + h) / 2, z), new Vector3(g.w, h - 2.75f, T), wallMat);
-                cur = g.c + g.w / 2;
-            }
-            if (x1 > cur + 0.01f) Cube(new Vector3((cur + x1) / 2, h / 2, z), new Vector3(x1 - cur, h, T), wallMat);
-        }
-
-        void WallZ(float x, float z0, float z1, float h, params Gap[] gaps)
-        {
-            float cur = z0;
-            var list = new List<Gap>(gaps); list.Sort((a, b) => a.c.CompareTo(b.c));
-            foreach (var g in list)
-            {
-                float end = g.c - g.w / 2;
-                if (end > cur + 0.01f) Cube(new Vector3(x, h / 2, (cur + end) / 2), new Vector3(T, h, end - cur), wallMat);
-                if (h > 2.8f) Cube(new Vector3(x, (2.75f + h) / 2, g.c), new Vector3(T, h - 2.75f, g.w), wallMat);
-                cur = g.c + g.w / 2;
-            }
-            if (z1 > cur + 0.01f) Cube(new Vector3(x, h / 2, (cur + z1) / 2), new Vector3(T, h, z1 - cur), wallMat);
-        }
-
-        // A 10 x 8 room. The south wall stays low so the camera can see in.
-        void Room(Vector2 c, Material floor, Gap[] n, Gap[] e, Gap[] s, Gap[] w)
-        {
-            Cube(new Vector3(c.x, -0.1f, c.y), new Vector3(10, 0.2f, 8), floor, "Floor");
-            WallX(c.y + 4, c.x - 5, c.x + 5, H, n);
-            WallX(c.y - 4, c.x - 5, c.x + 5, Low, s);
-            WallZ(c.x + 5, c.y - 4, c.y + 4, H, e);
-            WallZ(c.x - 5, c.y - 4, c.y + 4, H, w);
-        }
-
-        static Gap[] None => new Gap[0];
-
-        void CorridorX(float x0, float x1, float z, float w)
-        {
-            Cube(new Vector3((x0 + x1) / 2, -0.1f, z), new Vector3(x1 - x0, 0.2f, w + 0.6f), floorMat);
-            Cube(new Vector3((x0 + x1) / 2, H / 2, z + w / 2 + T / 2), new Vector3(x1 - x0, H, T), wallMat);
-            Cube(new Vector3((x0 + x1) / 2, Low / 2, z - w / 2 - T / 2), new Vector3(x1 - x0, Low, T), wallMat);
-        }
-
-        void CorridorZ(float x, float z0, float z1, float w)
-        {
-            Cube(new Vector3(x, -0.1f, (z0 + z1) / 2), new Vector3(w + 0.6f, 0.2f, z1 - z0), floorMat);
-            Cube(new Vector3(x - w / 2 - T / 2, H / 2, (z0 + z1) / 2), new Vector3(T, H, z1 - z0), wallMat);
-            Cube(new Vector3(x + w / 2 + T / 2, H / 2, (z0 + z1) / 2), new Vector3(T, H, z1 - z0), wallMat);
-        }
-
-        // A gate filling a doorway. alongX = the doorway is in a wall running along X.
-        Gate MakeGate(Vector3 pos, float width, bool alongX, Material m, string name)
-        {
-            var root = new GameObject(name).transform;
-            root.SetParent(transform, false);
-            root.localPosition = new Vector3(pos.x, 0, pos.z);
-            var size = alongX ? new Vector3(width, 2.75f, 0.36f) : new Vector3(0.36f, 2.75f, width);
-            Build.Prim(PrimitiveType.Cube, root, new Vector3(0, 1.375f, 0), size, m, name: "Slab");
-            return root.gameObject.AddComponent<Gate>();
-        }
-
-        GameObject Flat(PrimitiveType t, Vector3 pos, Vector3 scale, Material m, Vector3 euler = default)
-        {
-            var g = Build.Prim(t, transform, pos, scale, m, euler);
-            return g;
-        }
-
-        TextMesh Words(string s, Vector3 pos, float size, Color c, Vector3 euler = default) => Build.Text(s, transform, pos, size, c, euler);
-
-        GameObject SymbolAt(int sym, Transform parent, Vector3 localPos, float scale, Material m)
-        {
-            var g = Build.Symbol(Syms[sym], parent, localPos, scale, m);
-            foreach (var col in g.GetComponentsInChildren<Collider>()) Destroy(col);
-            return g;
-        }
-
-        void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
 
         // ================= Map chamber: the rings =================
 
@@ -322,6 +224,9 @@ namespace TheChain
             starGap.enabled = true;
             foreach (var r in starGap.transform.parent.GetComponentsInChildren<Renderer>()) Build.SetGlow(r, new Color(1f, 0.6f, 0.2f), 2.5f);
         }
+
+        protected override bool InBag(string item) => !item.StartsWith("gem_") && !item.StartsWith("lib_")
+            && item != "second_link" && item != "third_link" && item != "chapter3_key" && item != "chapter4_key";
 
         protected override string ItemText(string item)
         {

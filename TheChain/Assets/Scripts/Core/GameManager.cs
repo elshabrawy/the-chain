@@ -86,6 +86,8 @@ namespace TheChain
             if (pi >= 0 && pi + 1 < args.Length) StartCoroutine(PillarTest(args[pi + 1]));
             int li = System.Array.IndexOf(args, "-altar-test");
             if (li >= 0 && li + 1 < args.Length) StartCoroutine(AltarTest(args[li + 1]));
+            int lb = System.Array.IndexOf(args, "-library-test");
+            if (lb >= 0 && lb + 1 < args.Length) StartCoroutine(LibraryTest(args[lb + 1]));
             int dt = System.Array.IndexOf(args, "-daily-test");
             if (dt >= 0 && dt + 1 < args.Length) StartCoroutine(DailyTest(args[dt + 1]));
             int tr = System.Array.IndexOf(args, "-trailer");
@@ -772,7 +774,8 @@ namespace TheChain
             SetChapter(chapter);
             SaveSystem.Save(Save);
             sway.enabled = false;
-            level = new GameObject("Level").AddComponent<TempleLevel>();
+            var lv = new GameObject("Level");
+            level = data.puzzles[0].id.StartsWith("c3_") ? (ExploreLevel)lv.AddComponent<LibraryLevel>() : lv.AddComponent<TempleLevel>();
             level.Init(this, data, cam);
             current = level.CurrentStage;
             view = View.Explore;
@@ -837,6 +840,11 @@ namespace TheChain
                 case "c1_p3_sequence": return "97";
                 case "c1_p4_map": return "7 · 1 · 3 · 5";
                 case "c1_master": return "5317";
+                case "c3_p0_reading": return "3 · 4 · 5 · 9";
+                case "c3_p1_stacks": return "STAR IV";
+                case "c3_p2_scriptorium": return "3751";
+                case "c3_p3_observatory": return "N · W · E";
+                case "c3_final": return "4324";
                 default: return null;
             }
         }

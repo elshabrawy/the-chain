@@ -1,0 +1,109 @@
+{
+  "chapterTitle": "Chapter 3 — The Silent Library",
+  "shortTitle": "III · Silent Library",
+  "explore": true,
+  "freeOrder": false,
+  "goalText": "Explore the library. Your Journal remembers what both Temples taught you.",
+  "completeText": "The last page is written. One chain is still open...",
+  "puzzles": [
+    {
+      "id": "c3_p0_reading",
+      "title": "The Reading Room",
+      "type": "Ordering",
+      "difficulty": "Easy",
+      "intro": "The third letter brought you to a library no map shows. The entrance closes behind you without a sound.\n\nThree doors lead out of the reading room, and none has a keyhole. Four coloured books have fallen from an empty stand.\n\n\"The Library remembers what both Temples forgot.\" Keep your Journal close.",
+      "solution": "3,0,1,2",
+      "hints": [
+        "Find the four coloured books: on the table, the lectern, the stool and the floor. You have seen these colours before.",
+        "Each colour is a part of the Heart from the Sunken Temple, and each part had a number. Your Journal has them.",
+        "Topaz (3), Sapphire (4), Ruby (5), Emerald (9), from I to IV."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": ["The third letter led me to the Silent Library. \"The Library remembers what both Temples forgot.\""],
+      "journalOnSolve": ["The four books of the Heart are shelved: Topaz 3, Sapphire 4, Ruby 5, Emerald 9."],
+      "rewardItems": [],
+      "next": "c3_p1_stacks"
+    },
+    {
+      "id": "c3_p1_stacks",
+      "title": "The Stacks",
+      "type": "Deduction",
+      "difficulty": "Easy-Medium",
+      "intro": "Four tall shelves, each under a symbol you know: SUN, EYE, MOON and STAR. Each holds five volumes bound alike.\n\nOne of them is the Silent Book. Three scraps of paper in this room tell you which.",
+      "solution": "STAR IV",
+      "hints": [
+        "Find all three papers: on the catalogue, on the table, and on the floor by the door.",
+        "Not daylight, not a watching eye: the Moon or the Star is left. In the Forgotten Temple, which of them counts higher?",
+        "The Star counts 5, and 5 − 1 = 4. Pull volume IV from the Shelf of the Star."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": [],
+      "journalOnSolve": ["Found the SILENT BOOK on the Shelf of the Star, volume IV. All its pages are blank."],
+      "rewardItems": ["lib_silent"],
+      "next": "c3_p2_scriptorium"
+    },
+    {
+      "id": "c3_p2_scriptorium",
+      "title": "The Scriptorium",
+      "type": "Light",
+      "difficulty": "Medium",
+      "intro": "The scribes are long gone, but two of their lamps still burn: one blue, one red. Two more stand dark.\n\nAbove the writing desk:\n\"Put out the sea. Put out the fire. Read by what remains.\"\n\nThe desk has an empty book rest, and a drawer with a four-digit lock.",
+      "solution": "3751",
+      "hints": [
+        "Set the silent book on the desk. Then think about the light: which gem was the sea, and which the fire?",
+        "Put out the Sapphire and Ruby lamps and light the Emerald and Topaz ones. The symbols on the page have numbers.",
+        "The page shows Moon, Sun, Star, Eye. The drawer opens with 3751."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 30,
+      "journalOnStart": [],
+      "journalOnSolve": [
+        "By wind and earth light the silent book showed MOON · SUN · STAR · EYE: 3751.",
+        "The STAR CHART: \"The STAR in the north, where travellers look. The SUN where it is born. The MOON where the sun goes to sleep.\""
+      ],
+      "rewardItems": ["lib_moon", "lib_chart"],
+      "next": "c3_p3_observatory"
+    },
+    {
+      "id": "c3_p3_observatory",
+      "title": "The Observatory",
+      "type": "Rings",
+      "difficulty": "Hard",
+      "intro": "Painted stars cover the walls. On a round stone table, three rings carry the star, the moon and the sun, but the middle ring is empty.\n\nThree levers stand in front. Each is marked with the two rings it turns.\n\n\"Set the sky as it was when the chain was made.\"",
+      "solution": "N,W,E",
+      "hints": [
+        "Set the bronze moon into the orrery first. The star chart in your bag says where each one belongs.",
+        "Star to the North, Sun to the East, Moon to the West. Every turn moves two rings one place clockwise, and the order of turns does not matter.",
+        "Return the rings to the start. Then turn lever I three times, lever II twice and lever III once."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 30,
+      "journalOnStart": [],
+      "journalOnSolve": ["The sky is set: Star north, Moon west, Sun east. The vault is open."],
+      "rewardItems": [],
+      "next": "c3_final"
+    },
+    {
+      "id": "c3_final",
+      "title": "The Last Page",
+      "type": "Master",
+      "difficulty": "Master",
+      "intro": "The heart of the library. One great book lies on a pedestal, bound in golden chains. Around it stand four stones, and each bears one memory of each Temple: a symbol and a gem.\n\n\"Two Temples, two memories.\nTake the lesser from the greater.\nWhat remains opens the book.\"",
+      "solution": "4324",
+      "hints": [
+        "Every symbol had a number in the Forgotten Temple, and every gem had one in the Sunken Temple. Read the stones from I to IV.",
+        "I: Sun and Topaz. II: Eye and Sapphire. III: Moon and Ruby. IV: Star and Emerald. On each, take the smaller number from the bigger.",
+        "The lock is 4324. Then write on the page: the quill is in the Scriptorium, the ink in the Observatory."
+      ],
+      "hintCosts": [0, 40, 80],
+      "rewardCoins": 100,
+      "journalOnStart": [],
+      "journalOnSolve": ["I wrote on the last page of the great book. A new letter: \"The last link was never lost. Someone is holding it.\""],
+      "rewardItems": ["chapter4_key", "third_link"],
+      "outro": "The ink runs across the page by itself. It writes the name of everyone who ever held the Chain, one below another. The last name is yours.\n\nBetween the pages lies a letter:\n\"Three chains closed. One is waiting.\nThe last link was never lost. Someone is holding it.\"\n\nRare Artifact: THE THIRD LINK\nChapter 4 key obtained.",
+      "next": ""
+    }
+  ]
+}

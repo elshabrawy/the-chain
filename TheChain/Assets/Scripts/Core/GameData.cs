@@ -76,7 +76,11 @@ namespace TheChain
 
     public static class SaveSystem
     {
-        const string Key = "thechain_save_v1";
+        const string MainKey = "thechain_save_v1";
+        static string Key = MainKey;
+
+        // Automated tests play in a slot of their own, so they never touch the player's progress.
+        public static void UseTestSlot() => Key = MainKey + "_test";
 
         public static SaveData Load()
         {

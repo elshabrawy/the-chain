@@ -7,7 +7,7 @@ namespace TheChain
     // A chapter you walk through in first person. A round joystick moves and turns, dragging the screen looks around,
     // tapping a thing uses it. Furniture can be inspected up close ("zoom in"), where taps work on its parts.
     // Each puzzle in the chapter's JSON is one stage; a stage can hold many steps.
-    public abstract class ExploreLevel : MonoBehaviour
+    public abstract partial class ExploreLevel : MonoBehaviour
     {
         protected GameManager gm;
         protected ChapterData chapter;
@@ -148,6 +148,17 @@ namespace TheChain
                 case "oil_flask": return "Flask of Oil";
                 case "flint": return "Flint";
                 case "chapter2_key": return "Chapter 2 Key";
+                case "lib_book_0": return "Sapphire Book";
+                case "lib_book_1": return "Ruby Book";
+                case "lib_book_2": return "Emerald Book";
+                case "lib_book_3": return "Topaz Book";
+                case "lib_silent": return "The Silent Book";
+                case "lib_moon": return "Bronze Moon";
+                case "lib_chart": return "Star Chart";
+                case "lib_quill": return "Quill";
+                case "lib_ink": return "Ink Bottle";
+                case "chapter4_key": return "Chapter 4 Key";
+                case "third_link": return "The Third Link";
                 case "first_link": return "The First Link";
                 default: return item;
             }
@@ -493,7 +504,7 @@ namespace TheChain
                     if (gm.Btn(new Rect(30, vh - 96, 90, 70), "◄")) SetView(inspecting.view - 1);
                     if (gm.Btn(new Rect(vw - 120, vh - 96, 90, 70), "►")) SetView(inspecting.view + 1);
                 }
-                if (gm.HasItem("lens") && gm.Btn(new Rect(140, vh - 96, 200, 70), lensOn ? "Lens: on" : "Lens: off")) lensOn = !lensOn;
+                if (gm.HasItem("lens") && InBag("lens") && gm.Btn(new Rect(140, vh - 96, 200, 70), lensOn ? "Lens: on" : "Lens: off")) lensOn = !lensOn;
                 gm.Text(new Rect(vw / 2 - 300, vh - 130, 600, 30), "Tap parts to use them.", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleCenter });
             }
 
@@ -523,7 +534,7 @@ namespace TheChain
         List<string> BagItems()
         {
             var items = new List<string>();
-            foreach (var it in gm.Save.items) if (!it.StartsWith("flag:")) items.Add(it);
+            foreach (var it in gm.Save.items) if (!it.StartsWith("flag:") && InBag(it)) items.Add(it);
             return items;
         }
 
@@ -547,6 +558,9 @@ namespace TheChain
                 }
             }
         }
+
+        // Items from other chapters stay out of this chapter's bag.
+        protected virtual bool InBag(string item) => true;
 
         protected virtual string ItemText(string item) => "";
 
