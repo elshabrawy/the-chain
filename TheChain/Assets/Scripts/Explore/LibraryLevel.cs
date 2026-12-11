@@ -21,7 +21,7 @@ namespace TheChain
     public class LibraryLevel : ExploreLevel
     {
         const string Reading = "c3_p0_reading", Stacks = "c3_p1_stacks", Scribe = "c3_p2_scriptorium", Stars = "c3_p3_observatory", Final = "c3_final";
-        static readonly Color InkColor = new Color(0.3f, 0.18f, 0.08f), Carved = new Color(0.9f, 0.8f, 0.55f);
+        static readonly Color InkColor = new Color(0.3f, 0.18f, 0.08f);
         static readonly string[] Roman = { "I", "II", "III", "IV", "V" };
 
         Gate gateStacks, gateScribe, gateStars, gateVault;
@@ -113,20 +113,6 @@ namespace TheChain
                     NoColliders(Build.Prim(PrimitiveType.Cube, root, new Vector3(0, 0.36f + 0.6f * r, -0.08f), new Vector3(w - 0.14f, 0.46f, 0.3f), spines[(r + (int)Mathf.Abs(pos.x * 3 + pos.z)) % 3], name: "Books"));
             return root;
         }
-
-        // A lamp hanging from a beam across the room.
-        void HangingLamp(Vector2 at, float intensity)
-        {
-            NoColliders(Cube(new Vector3(at.x, 3.05f, at.y), new Vector3(10, 0.18f, 0.22f), woodMat, "Beam"));
-            NoColliders(Cube(new Vector3(at.x, 2.82f, at.y), new Vector3(0.03f, 0.4f, 0.03f), Build.Mat(Build.DarkStone), "Chain"));
-            NoColliders(Build.Prim(PrimitiveType.Sphere, transform, new Vector3(at.x, 2.58f, at.y), new Vector3(0.26f, 0.2f, 0.26f), Build.Glow(new Color(1f, 0.75f, 0.4f), 2f), name: "HangingLamp"));
-            var l = new GameObject("Light").AddComponent<Light>();
-            l.transform.SetParent(transform, false);
-            l.transform.localPosition = new Vector3(at.x, 2.4f, at.y);
-            l.type = LightType.Point; l.range = 9f; l.intensity = intensity; l.color = new Color(1f, 0.8f, 0.55f);
-        }
-
-        void Plaque(string s, Vector3 pos, float size, float yaw = 0) => Words(s, pos, size, Carved, new Vector3(0, yaw, 0));
 
         static string BookItem(int gem) => "lib_book_" + gem;
 

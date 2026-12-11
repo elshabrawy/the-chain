@@ -1,0 +1,106 @@
+{
+  "chapterTitle": "Chapter 4 — The Keeper's Tower",
+  "shortTitle": "IV · Keeper's Tower",
+  "explore": true,
+  "freeOrder": false,
+  "goalText": "Climb the tower. Everything you learned on the way leads here.",
+  "completeText": "The Chain is whole. Thank you for playing!",
+  "puzzles": [
+    {
+      "id": "c4_p0_gate",
+      "title": "The Gate Hall",
+      "type": "Words",
+      "difficulty": "Easy",
+      "intro": "The last letter led you to a lonely tower on a cliff above the sea. Inside, the stairway up is barred by an iron gate. In front of it, four stone wheels are carved with words.\n\nOn a table lie copies of every letter you received. Someone has been watching your journey.\n\n\"The last link was never lost. Someone is holding it.\"",
+      "solution": "EVERY ANSWER CREATES ANOTHER QUESTION",
+      "hints": [
+        "\"Say what every letter said first.\" What did the very first letter say? It is the oldest page in your Journal.",
+        "The first letter said: \"Every answer creates another question.\" Each wheel holds part of it.",
+        "Set the wheels to EVERY · ANSWER · CREATES · ANOTHER QUESTION."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": ["The last letter led me to the Keeper's Tower. \"The last link was never lost. Someone is holding it.\""],
+      "journalOnSolve": ["The tower opened for the first words of all: \"Every answer creates another question.\""],
+      "rewardItems": [],
+      "next": "c4_p1_gallery"
+    },
+    {
+      "id": "c4_p1_gallery",
+      "title": "The Gallery of Keepers",
+      "type": "Ordering",
+      "difficulty": "Easy-Medium",
+      "intro": "Four portraits hang on the west wall, out of order. Three show Keepers: one holds a star, one a red gem, one a book. The fourth frame is empty.\n\nCarved on the far wall:\n\"Each Keeper closed one chain, in the order the chains were made. The last frame waits for the next.\"",
+      "solution": "STAR,HEART,BOOK,EMPTY",
+      "hints": [
+        "Look closer at the portraits. Tap one frame, then another, to swap them.",
+        "The chains were made in the order you closed them: the Forgotten Temple, the Sunken Temple, the Silent Library... and one more.",
+        "From I to IV: the Star, the Heart (the red gem), the Book, and the empty frame."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 20,
+      "journalOnStart": [],
+      "journalOnSolve": ["Three Keepers before me: of the Star, of the Heart, of the Book. The fourth frame is waiting, and the sign of the Chain glows in it."],
+      "rewardItems": [],
+      "next": "c4_p2_clock"
+    },
+    {
+      "id": "c4_p2_clock",
+      "title": "The Clock Room",
+      "type": "Time",
+      "difficulty": "Medium",
+      "intro": "A great clock stands silent against the west wall. Its hands point at twelve. Gears line the opposite wall, still.\n\nThe Keeper's diary lies open on a desk.",
+      "solution": "3:45",
+      "hints": [
+        "Read the diary on the desk. Its two clues come from the Sunken Temple.",
+        "The Heart's smallest part was the Topaz, 3. The Earth shrine's balance weighed IX: the minute hand points at the 9.",
+        "Set the clock to 3:45 and pull the lever under it."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 30,
+      "journalOnStart": [],
+      "journalOnSolve": ["The tower clock runs again: the Chain was made at 3:45. The Tower's hour is 3."],
+      "rewardItems": [],
+      "next": "c4_p3_lantern"
+    },
+    {
+      "id": "c4_p3_lantern",
+      "title": "The Lantern Room",
+      "type": "Light",
+      "difficulty": "Hard",
+      "intro": "The top floor of the tower. Moonlight waits behind the shutters of the west window. Five mirrors stand on pedestals, and on the far side a dark crystal waits for light.\n\n\"Give the light a path.\"",
+      "solution": "/,/,\\,\\,/",
+      "hints": [
+        "Open the shutters first. Each mirror turns the light left or right. Watch where the beam ends.",
+        "Send the light north at the first mirror, then east along the north side, then south, then east again to reach the crystal from below.",
+        "Seen from the south: the two mirrors on the west side lean like /. The next two lean like \\. The mirror beside the crystal leans like /."
+      ],
+      "hintCosts": [0, 20, 40],
+      "rewardCoins": 30,
+      "journalOnStart": [],
+      "journalOnSolve": ["The crystal in the Lantern Room is full of light. The way to the roof is open."],
+      "rewardItems": [],
+      "next": "c4_final"
+    },
+    {
+      "id": "c4_final",
+      "title": "The Fourth Link",
+      "type": "Master",
+      "difficulty": "Master",
+      "intro": "The roof of the tower, under the stars. A stone table holds four hollows, each with a few carved words. The last says only: WHERE YOU STAND.\n\nBeside it, a standing stone holds the Keeper's lock.",
+      "solution": "7943",
+      "hints": [
+        "Each link goes where it was won. Your bag tells you where each one came from.",
+        "The lock: the Sun had 7 rays. The Heart's greatest part was the Emerald, 9. The Silent Book was volume IV. The Tower's hour is 3.",
+        "Links: First, Second, Third from the left. Lock: 7943. Then hold out your hand over the last hollow."
+      ],
+      "hintCosts": [0, 40, 80],
+      "rewardCoins": 100,
+      "journalOnStart": [],
+      "journalOnSolve": ["The fourth link was never lost: it was me. The Chain is whole, and I am its Keeper."],
+      "rewardItems": ["fourth_link"],
+      "outro": "You hold out your hand over the last hollow. Light runs through the three links and into your fingers, and a fourth link forms around your wrist, warm as a heartbeat.\n\nThe Chain is whole. Far below, the empty frame in the gallery fills with a face. It is yours.\n\nOne last letter, in your own handwriting:\n\"Every answer creates another question. Keep them well, Keeper.\"\n\nTHE END · Thank you for playing The Chain.",
+      "next": ""
+    }
+  ]
+}

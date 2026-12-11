@@ -158,7 +158,9 @@ namespace TheChain
                 case "lib_quill": return "Quill";
                 case "lib_ink": return "Ink Bottle";
                 case "chapter4_key": return "Chapter 4 Key";
+                case "second_link": return "The Second Link";
                 case "third_link": return "The Third Link";
+                case "fourth_link": return "The Fourth Link";
                 case "first_link": return "The First Link";
                 default: return item;
             }

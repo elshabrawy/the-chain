@@ -8,6 +8,7 @@ Chapter 1 — The Forgotten Temple is fully playable: 5 linked puzzles plus the 
 Chapter 2 — The Sunken Temple (unlocks after Chapter 1): a central hall with four shrines (Water, Fire, Earth, Wind) played in any order. Each gives a part of the Heart gem, and the Heart Gate uses all four to escape.
 
 Chapter 3 — The Silent Library (unlocks after Chapter 2): a walkable library in first person, with 4 linked rooms plus the Master Puzzle. Its locks use numbers learned in both Temples.
+Chapter 4 — The Keeper's Tower (unlocks after Chapter 3): the last chapter. Climb a five-floor tower by its stairs; every floor draws on the earlier chapters, and the roof brings the three links together for the ending.
 
 ## Run
 1. Open `TheChain/` in Unity Hub (6000.6.5f1).
@@ -17,7 +18,7 @@ Chapter 3 — The Silent Library (unlocks after Chapter 2): a walkable library i
 Unity menu: **The Chain → Build Android APK** (output: `Builds/TheChain.apk`) or **Build & Run on Phone (USB)**.
 
 ## Layout
-- `docs/chapter1-puzzles.md`, `docs/chapter2-puzzles.md`, `docs/chapter3-puzzles.md` — puzzle design, solutions, hints, economy
+- `docs/chapter1-puzzles.md`, `docs/chapter2-puzzles.md`, `docs/chapter3-puzzles.md`, `docs/chapter4-puzzles.md` — puzzle design, solutions, hints, economy
 - `TheChain/Assets/Resources/chapterN.json`, `chapterN_ar.json` — puzzle content per chapter (EN / AR)
 - `TheChain/Assets/Scripts/Core` — game manager, save, UI, localization, audio, visuals
 - `TheChain/Assets/Scripts/Puzzles` — one script per puzzle room

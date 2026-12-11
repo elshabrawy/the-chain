@@ -226,7 +226,8 @@ namespace TheChain
         }
 
         protected override bool InBag(string item) => !item.StartsWith("gem_") && !item.StartsWith("lib_")
-            && item != "second_link" && item != "third_link" && item != "chapter3_key" && item != "chapter4_key";
+            && !item.StartsWith("tower_")
+            && item != "second_link" && item != "third_link" && item != "fourth_link" && item != "chapter3_key" && item != "chapter4_key";
 
         protected override string ItemText(string item)
         {

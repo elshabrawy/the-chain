@@ -88,6 +88,8 @@ namespace TheChain
             if (li >= 0 && li + 1 < args.Length) StartCoroutine(AltarTest(args[li + 1]));
             int lb = System.Array.IndexOf(args, "-library-test");
             if (lb >= 0 && lb + 1 < args.Length) StartCoroutine(LibraryTest(args[lb + 1]));
+            int tw = System.Array.IndexOf(args, "-tower-test");
+            if (tw >= 0 && tw + 1 < args.Length) StartCoroutine(TowerTest(args[tw + 1]));
             int dt = System.Array.IndexOf(args, "-daily-test");
             if (dt >= 0 && dt + 1 < args.Length) StartCoroutine(DailyTest(args[dt + 1]));
             int tr = System.Array.IndexOf(args, "-trailer");
@@ -653,6 +655,8 @@ namespace TheChain
 
         // ---------- Progress API (used by rooms) ----------
 
+        public void FadeIn() => fade = 1f;
+
         public void Toast(string msg, float seconds = 2.5f) { toast = Loc.T(msg); toastUntil = Time.time + seconds; }
 
         public void RegisterWrong(string id)
@@ -775,7 +779,8 @@ namespace TheChain
             SaveSystem.Save(Save);
             sway.enabled = false;
             var lv = new GameObject("Level");
-            level = data.puzzles[0].id.StartsWith("c3_") ? (ExploreLevel)lv.AddComponent<LibraryLevel>() : lv.AddComponent<TempleLevel>();
+            string first = data.puzzles[0].id;
+            level = first.StartsWith("c4_") ? lv.AddComponent<TowerLevel>() : first.StartsWith("c3_") ? (ExploreLevel)lv.AddComponent<LibraryLevel>() : lv.AddComponent<TempleLevel>();
             level.Init(this, data, cam);
             current = level.CurrentStage;
             view = View.Explore;
@@ -845,6 +850,10 @@ namespace TheChain
                 case "c3_p2_scriptorium": return "3751";
                 case "c3_p3_observatory": return "N · W · E";
                 case "c3_final": return "4324";
+                case "c4_p0_gate": return "EVERY ANSWER CREATES ANOTHER QUESTION";
+                case "c4_p1_gallery": return "STAR · HEART · BOOK · ?";
+                case "c4_p2_clock": return "3:45";
+                case "c4_final": return "7943";
                 default: return null;
             }
         }
@@ -1210,7 +1219,7 @@ namespace TheChain
         void DrawChapterTabs()
         {
             if (chapters.Length < 2) return;
-            float w = 230, gap = 14, total = chapters.Length * w + (chapters.Length - 1) * gap, x0 = vw / 2 - total / 2;
+            float gap = 14, w = Mathf.Min(230, (vw - 40 - gap * (chapters.Length - 1)) / chapters.Length), total = chapters.Length * w + (chapters.Length - 1) * gap, x0 = vw / 2 - total / 2;
             for (int k = 0; k < chapters.Length; k++)
             {
                 int c = Loc.Arabic ? chapters.Length - 1 - k : k;

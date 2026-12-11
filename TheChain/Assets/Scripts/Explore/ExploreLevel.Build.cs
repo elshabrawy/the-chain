@@ -100,6 +100,33 @@ namespace TheChain
 
         protected void NoColliders(GameObject g) { foreach (var c in g.GetComponentsInChildren<Collider>()) Destroy(c); }
 
+        // A lamp hanging from a beam across the room.
+        protected void HangingLamp(Vector2 at, float intensity)
+        {
+            NoColliders(Cube(new Vector3(at.x, 3.05f, at.y), new Vector3(10, 0.18f, 0.22f), woodMat, "Beam"));
+            NoColliders(Cube(new Vector3(at.x, 2.82f, at.y), new Vector3(0.03f, 0.4f, 0.03f), Build.Mat(Build.DarkStone), "Chain"));
+            NoColliders(Build.Prim(PrimitiveType.Sphere, transform, new Vector3(at.x, 2.58f, at.y), new Vector3(0.26f, 0.2f, 0.26f), Build.Glow(new Color(1f, 0.75f, 0.4f), 2f), name: "HangingLamp"));
+            var l = new GameObject("Light").AddComponent<Light>();
+            l.transform.SetParent(transform, false);
+            l.transform.localPosition = new Vector3(at.x, 2.4f, at.y);
+            l.type = LightType.Point; l.range = 9f; l.intensity = intensity; l.color = new Color(1f, 0.8f, 0.55f);
+        }
+
+        protected static readonly Color Carved = new Color(0.9f, 0.8f, 0.55f);
+
+        // Words carved into a wall, in the warm colour all the chapters use.
+        protected void Plaque(string s, Vector3 pos, float size, float yaw = 0) => Words(s, pos, size, Carved, new Vector3(0, yaw, 0));
+
+        // Takes the explorer somewhere else at once (stairs between floors), behind a quick fade.
+        protected void MoveTo(Vector3 pos, float yaw)
+        {
+            TestMoveTo(pos);
+            player.Turn(yaw - player.Yaw);
+            follow.Snap();
+            gm.FadeIn();
+            Sfx.Play(Sfx.Turn);
+        }
+
         protected void Lantern()
         {
             // A lantern the explorer carries, so rooms are never pitch dark.
