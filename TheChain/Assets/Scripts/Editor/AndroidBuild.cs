@@ -207,8 +207,16 @@ namespace TheChain.EditorTools
 
         // Unity 6 ignores SetIcons for Android: every kind (legacy, round, adaptive) must be filled in.
         // Adaptive icons: the art fills the background layer, the foreground layer is left clear.
+        // The Android icon type is looked up at runtime: the iOS CI image has no Android module, so naming it directly would not compile there.
         static void SetAndroidIcons(Texture2D icon)
         {
+            System.Type kindType = null;
+            foreach (var asm in System.AppDomain.CurrentDomain.GetAssemblies())
+                if ((kindType = asm.GetType("UnityEditor.Android.AndroidPlatformIconKind")) != null) break;
+            if (kindType == null) { Debug.LogWarning("[TheChain] Android module not found: adaptive icons not set."); return; }
+            var prop = kindType.GetProperty("Adaptive");
+            var adaptive = (PlatformIconKind)(prop != null ? prop.GetValue(null) : kindType.GetField("Adaptive").GetValue(null));
+
             const string ClearPath = "Assets/Icon/clear_fg.png";
             if (!File.Exists(ClearPath))
             {
@@ -220,9 +228,9 @@ namespace TheChain.EditorTools
             }
             var clear = AssetDatabase.LoadAssetAtPath<Texture2D>(ClearPath);
             var t = NamedBuildTarget.Android;
-            var ad = PlayerSettings.GetPlatformIcons(t, UnityEditor.Android.AndroidPlatformIconKind.Adaptive);
+            var ad = PlayerSettings.GetPlatformIcons(t, adaptive);
             foreach (var pi in ad) pi.SetTextures(icon, clear);
-            PlayerSettings.SetPlatformIcons(t, UnityEditor.Android.AndroidPlatformIconKind.Adaptive, ad);
+            PlayerSettings.SetPlatformIcons(t, adaptive, ad);
         }
 
         public static void AlwaysInclude(string shaderName)
