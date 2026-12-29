@@ -89,6 +89,22 @@ namespace TheChain
             return i >= 0;
         }
 
+        // A place to leave something: of a handful of cells the walker can reach, the one that scores best. Corners count extra.
+        public bool Nook(System.Func<Vector3, float> score, out Vector3 at)
+        {
+            at = Vector3.zero; float best = 0;
+            for (int k = 0; k < 60; k++)
+            {
+                int i = Random.Range(0, free.Length), x = i % w, z = i / w;
+                if (!free[i] || dist[i] == Unreached || x == 0 || z == 0 || x == w - 1 || z == h - 1) continue;
+                int walls = 0;
+                for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) if (!free[i + dz * w + dx]) walls++;
+                float s = score(Center(i)) + Mathf.Min(walls, 5) * 0.5f;
+                if (s > best) { best = s; at = Center(i); }
+            }
+            return best > 0;
+        }
+
         public bool IsFree(Vector3 p)
         {
             int x = Mathf.FloorToInt((p.x - x0) / Cell), z = Mathf.FloorToInt((p.z - z0) / Cell);

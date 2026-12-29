@@ -111,7 +111,9 @@ namespace TheChain
                     lv.TestSpawnNow();
                     yield return new WaitForSeconds(0.3f);
                     float ready = 0; t0 = Time.time;
-                    bool fighting = false;
+                    bool fighting = false; int shots = 0;
+                    // The first monster is fought with the blade alone, the second with the gun it dropped.
+                    lv.TestDraw(round);
                     while (Time.time - t0 < 240)
                     {
                         if (lv.TestLost) { losses++; lv.TestRetry(); lv.TestSpawnNow(); yield return null; yield return null; fighting = false; continue; }
@@ -120,7 +122,13 @@ namespace TheChain
                         float d = (lv.TestMonsterPos - lv.TestPlayerPos).magnitude;
                         bool can = Time.time > ready, sees = NavGrid.Sees(lv.TestPlayerPos, lv.TestMonsterPos);
                         lv.TestFace(lv.TestMonsterPos);
-                        if (can && sees && d < 2.4f) { lv.TestSwing(); ready = Time.time + 2.05f; }
+                        if (lv.TestHeld > 0)
+                        {
+                            int had = Save.bullets;
+                            if (sees && lv.TestOnTarget) lv.TestShoot();
+                            if (Save.bullets < had && ++shots == 1) { yield return null; yield return null; yield return Shot("shot_f" + (f + 1)); }
+                        }
+                        else if (can && sees && d < 2.4f) { lv.TestSwing(); ready = Time.time + 2.05f; }
                         lv.autoMove = Vector2.zero;
                         if (!can && d < 6)
                         {
@@ -146,10 +154,28 @@ namespace TheChain
                         if (f < 2) { lv.TestUse("Take: Key to floor"); Check(F + "key dropped", HasItem(pre + "key_" + (f + 2))); }
                         lv.TestUse("Take: Power Stone");
                         Check(F + "power stone makes the blade stronger", HasItem(pre + "stone_" + (f + 1)) && lv.TestPower == f + 2);
-                        yield return new WaitForSeconds(3);
+                        Check(F + "a gun dropped", lv.TestUse("Take: " + Gun.All[0].name) && HasItem(Gun.Item(0)) && lv.TestHeld == 1 && Save.bullets == 3);
+                        lv.TestBoxNow(); yield return new WaitForSeconds(3);
+                        Check(F + "a box of bullets lies within reach", lv.TestBoxes.Count > 0 && lv.TestReach(lv.TestBoxes[0]));
+                        if (lv.TestBoxes.Count > 0)
+                        {
+                            var bx = lv.TestBoxes[0];
+                            foreach (var off in new[] { Vector3.back, Vector3.forward, Vector3.left, Vector3.right }) if (NavGrid.Clear(bx, bx + off * 1.4f)) { lv.TestMoveTo(bx + off * 1.4f + Vector3.up * 0.05f); break; }
+                            lv.TestFace(bx); lv.TestPitch(40); yield return null; yield return Shot("bullets_f" + (f + 1)); lv.TestPitch(14);
+                            lv.TestMoveTo(bx + Vector3.up * 0.05f); yield return null; yield return null;
+                            Check(F + "walking over it takes the bullets", Save.bullets == 7);
+                        }
                         Check(F + "a quiet time after the fight", !lv.TestHasMonster);
                     }
-                    else Check(F + "a stronger one comes and is beaten too (caught " + losses + " times in all)", won == 2);
+                    else
+                    {
+                        Check(F + "the gun fired " + shots + " times", shots >= 3);
+                        Check(F + "the next one drops a different gun", lv.TestUse("Take: " + Gun.All[1].name) && lv.TestHeld == 2);
+                        lv.TestNextGun(); Check(F + "the button changes guns", lv.TestHeld == 1);
+                        Save.bullets = 0; yield return new WaitForSeconds(2); lv.TestShoot(); Check(F + "an empty gun gives way to the blade", lv.TestHeld == 0);
+                        yield return Shot("empty_f" + (f + 1));
+                    }
+                    if (round == 1) Check(F + "a stronger one comes and is beaten too (caught " + losses + " times in all)", won == 2);
                 }
                 if (f == 2) break;
                 if (f == 1) { lv.TestUse("Go down the stairs"); yield return null; Check("back down a floor", lv.TestFloor == 0); lv.TestUse("Climb the stairs"); yield return null; }

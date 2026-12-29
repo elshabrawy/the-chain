@@ -5,7 +5,7 @@
 [CmdletBinding(PositionalBinding = $false)]
 param([Parameter(Position = 0, ValueFromRemainingArguments)][string[]]$Tests, [string]$Out = (Join-Path $env:TEMP "thechain_playtest"), [int]$AtOnce = 4, [int]$TimeoutSec = 240)
 $exe = Join-Path $PSScriptRoot "..\Builds\Windows\TheChain.exe"
-if (-not $Tests) { $Tests = "monster-1-1", "monster-1-2", "monster-1-3", "monster-2-1", "monster-2-2", "monster-2-3", "portrait-test", "library-test", "tower-test", "sunken-test", "pillar-test", "attic-test", "hall-test", "symbol-test", "altar-test" }
+if (-not $Tests) { $Tests = "monster-1-1", "monster-1-2", "monster-1-3", "monster-2-1", "monster-2-2", "monster-2-3", "portrait-test", "gun-test", "library-test", "tower-test", "sunken-test", "pillar-test", "attic-test", "hall-test", "symbol-test", "altar-test" }
 $bad = 0
 for ($i = 0; $i -lt $Tests.Count; $i += $AtOnce) {
     $run = foreach ($t in $Tests[$i..([Math]::Min($i + $AtOnce, $Tests.Count) - 1)]) {

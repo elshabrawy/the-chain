@@ -8,7 +8,9 @@ namespace TheChain
     {
         public const string Click = "click", Wrong = "wrong", Solve = "solve", Shard = "shard", Hint = "hint", Chapter = "chapter", Turn = "turn",
             Pickup = "pickup", Unlock = "unlock", Shatter = "shatter", Slam = "slam", Gem = "gem",
-            Growl = "growl", Roar = "roar", Swing = "swing", Hit = "hit", Beat = "beat";
+            Growl = "growl", Roar = "roar", Swing = "swing", Hit = "hit", Beat = "beat", Empty = "empty", Load = "load";
+        // One shot sound per gun: small and sharp to huge and deep.
+        public static string Shot(int gun) => "shot" + gun;
         const int SR = 22050;
 
         static AudioSource fx;
@@ -43,6 +45,9 @@ namespace TheChain
             if (!clips.TryGetValue(name, out var c)) clips[name] = c = Make(name);
             fx.PlayOneShot(c, volume);
         }
+
+        // Makes a sound ahead of time.
+        public static void Warm(string name) { if (!clips.ContainsKey(name)) clips[name] = Make(name); }
 
         // Tuned wind chimes (0 = lowest). Used by the Shrine of Winds.
         public static readonly float[] ChimeFreqs = { 523.3f, 659.3f, 784f, 1046.5f };
@@ -189,8 +194,40 @@ namespace TheChain
                 for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = Bell(f, t, 2.8f) * 0.3f; }
                 return Clip(name, d);
             }
+            if (name.StartsWith("shot") && int.TryParse(name.Substring(4), out int gun))
+            {
+                // a crack of noise, a chest-deep thump and the room answering
+                float[] deep = { 95, 120, 70, 88, 110, 48 }, tail = { 6, 8, 4.2f, 4.5f, 7.5f, 2.6f }, bright = { 0.5f, 0.6f, 0.35f, 0.65f, 0.55f, 0.25f };
+                gun = Mathf.Clamp(gun, 0, deep.Length - 1);
+                var d = new float[(int)(SR * (1.0f + 3f / tail[gun]))];
+                var rnd = new System.Random(20 + gun);
+                float lp = 0, lp2 = 0;
+                for (int i = 0; i < d.Length; i++)
+                {
+                    float t = i / (float)SR, n = (float)rnd.NextDouble() * 2 - 1;
+                    lp += (n - lp) * bright[gun]; lp2 += (n - lp2) * 0.09f;
+                    float v = lp * Mathf.Exp(-t * 42) * 1.6f + lp2 * Mathf.Exp(-t * tail[gun]) * 1.5f + Mathf.Sin(2 * Mathf.PI * deep[gun] * (t - t * t * 0.6f)) * Mathf.Exp(-t * tail[gun] * 2.2f) * 1.1f;
+                    float e = t - 0.13f; if (e > 0) v += lp2 * Mathf.Exp(-e * 5) * 0.5f;
+                    d[i] = (float)System.Math.Tanh(v * 1.5f) * 0.62f * Mathf.Clamp01((d.Length - i) / 2000f);
+                }
+                return Clip(name, d);
+            }
             switch (name)
             {
+                case Empty:
+                case Load:
+                {
+                    // dry click; or two clacks of metal
+                    var at = name == Empty ? new[] { 0f } : new[] { 0f, 0.13f };
+                    var d = new float[(int)(SR * (name == Empty ? 0.12f : 0.32f))];
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, v = 0;
+                        foreach (var a in at) { float u = t - a; if (u >= 0) v += ((Random.value - 0.5f) * 1.2f * Mathf.Exp(-u * 220) + Mathf.Sin(2 * Mathf.PI * (a > 0 ? 1500 : 1900) * u) * 0.3f * Mathf.Exp(-u * 90)); }
+                        d[i] = v * 0.6f;
+                    }
+                    return Clip(name, d);
+                }
                 case Pickup:
                 {
                     // a bright rising "bloop" with a sparkle on top

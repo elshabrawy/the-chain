@@ -62,6 +62,8 @@ namespace TheChain
         public int coins = 100;
         public int chapter = 1;
         public string currentPuzzle = "";
+        public int bullets;
+        public int gun;             // in the hand: 0 = the blade, 1.. = that gun
         public List<string> journal = new List<string>();
         public List<string> items = new List<string>();
         public List<PuzzleStat> stats = new List<PuzzleStat>();

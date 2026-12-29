@@ -46,7 +46,7 @@ namespace TheChain
     public static class Juice
     {
         static Material sparkMat;
-        static Material SparkMat()
+        public static Material SparkMat()
         {
             if (sparkMat != null) return sparkMat;
             var sh = Shader.Find("Legacy Shaders/Particles/Additive") ?? Shader.Find("Sprites/Default");
@@ -83,6 +83,39 @@ namespace TheChain
             var l = go.AddComponent<Light>();
             l.type = LightType.Point; l.color = color; l.range = 3f; l.intensity = 3f;
             go.AddComponent<FadeLight>();
+        }
+
+        static Material smokeMat;
+
+        // Powder smoke from a gun, drifting forward and up.
+        public static void Puff(Vector3 pos, Vector3 dir, float amount)
+        {
+            if (smokeMat == null) smokeMat = new Material(Shader.Find("Sprites/Default")) { mainTexture = Look.Dot };
+            var go = new GameObject("Smoke");
+            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir));
+            var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            go.GetComponent<ParticleSystemRenderer>().sharedMaterial = smokeMat;
+            int n = 6 + (int)(6 * amount);
+            var main = ps.main;
+            main.duration = 0.2f; main.loop = false;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 1.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.2f, 1.6f + amount);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.12f, 0.2f + 0.08f * amount);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0, 6.28f);
+            main.startColor = new Color(0.62f, 0.58f, 0.54f, 0.3f);
+            main.gravityModifier = -0.03f; main.maxParticles = n;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            var em = ps.emission; em.rateOverTime = 0; em.SetBursts(new[] { new ParticleSystem.Burst(0, (short)n) });
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Cone; sh.angle = 14; sh.radius = 0.01f;
+            var drag = ps.limitVelocityOverLifetime; drag.enabled = true; drag.dampen = 0.12f; drag.limit = 0.15f;
+            var sz = ps.sizeOverLifetime; sz.enabled = true; sz.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0, 0.4f), new Keyframe(1, 2.2f)));
+            var col = ps.colorOverLifetime; col.enabled = true;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) }, new[] { new GradientAlphaKey(1, 0), new GradientAlphaKey(0, 1) });
+            col.color = g;
+            ps.Play();
         }
 
         // A soft twinkle on something worth picking up, so it catches the eye.

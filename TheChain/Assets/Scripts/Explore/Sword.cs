@@ -10,10 +10,10 @@ namespace TheChain
     {
         const float Point = 0.8f, HalfWidth = 0.027f, HalfThick = 0.0058f;
 
-        static Mesh bladeMesh, guardMesh, gripMesh, wireMesh, pommelMesh, handMesh, armMesh;
+        static Mesh bladeMesh, guardMesh, gripMesh, wireMesh, pommelMesh, handMesh, triggerMesh, armMesh;
         static Texture2D wear, runes, leather;
         Material steel;
-        Transform hand, arm;
+        Glove glove;
 
         public static Sword Create(Transform parent, bool held)
         {
@@ -27,19 +27,47 @@ namespace TheChain
             s.Part(gripMesh, Metal(new Color(0.17f, 0.085f, 0.045f), 0, 0.42f, new Vector4(22, 22), 0.9f), held);
             s.Part(wireMesh, Metal(new Color(0.7f, 0.58f, 0.36f), 1, 0.7f, new Vector4(30, 30), 0.2f), held);
             s.SetPower(1);
-            if (held)
-            {
-                var sh = Resources.Load<Shader>("Creature");
-                Material m;
-                if (sh != null && sh.isSupported)
-                {
-                    m = new Material(sh);
-                    m.SetTexture("_Detail", leather); m.SetFloat("_Tiling", 9); m.SetFloat("_Bump", 0.0012f); m.SetFloat("_Gloss", 0.38f);
-                }
-                else m = Build.Mat(new Color(0.25f, 0.15f, 0.09f), 0.3f);
-                s.hand = s.Part(handMesh, m, true); s.arm = s.Part(armMesh, m, true);
-            }
+            if (held) s.glove = Glove.Create(s.transform, Vector3.zero, Quaternion.identity, false, false);
             return s;
+        }
+
+        // Leather, cloth or oiled wood: the colours come from the mesh.
+        internal static Material Skin(float tiling, float bump, float gloss)
+        {
+            if (wear == null) wear = leather = CreatureMesh.MakeRelief(CreatureMesh.Relief.Skin);
+            var sh = Resources.Load<Shader>("Creature");
+            if (sh == null || !sh.isSupported) return Build.Mat(new Color(0.25f, 0.15f, 0.09f), 0.3f);
+            var m = new Material(sh);
+            m.SetTexture("_Detail", leather); m.SetFloat("_Tiling", tiling); m.SetFloat("_Bump", bump); m.SetFloat("_Gloss", gloss);
+            return m;
+        }
+
+        // A gloved hand closed round something along its y axis, and the forearm behind it. Guns use it too.
+        public class Glove
+        {
+            static Material leatherMat;
+            Transform root, hand, arm; bool firm;
+
+            // left = mirrored; trigger = the first finger reaches for a trigger, and the hand does not turn about the grip
+            public static Glove Create(Transform parent, Vector3 pos, Quaternion rot, bool left, bool trigger)
+            {
+                if (leatherMat == null) leatherMat = Skin(9, 0.0012f, 0.38f);
+                if (handMesh == null) Hand();
+                var g = new Glove { firm = trigger, root = new GameObject("Glove").transform };
+                g.root.SetParent(parent, false);
+                g.root.localPosition = pos; g.root.localRotation = rot; g.root.localScale = new Vector3(left ? -1 : 1, 1, 1);
+                g.hand = Part(g.root, trigger ? triggerMesh : handMesh, leatherMat, true); g.arm = Part(g.root, armMesh, leatherMat, true);
+                return g;
+            }
+
+            // The grip is round: the hand turns about it so that the wrist is on the elbow's side, and the arm follows.
+            public void Reach(Vector3 elbow)
+            {
+                var e = root.InverseTransformPoint(elbow);
+                hand.localEulerAngles = new Vector3(0, firm ? 0 : (Mathf.Atan2(e.x, e.z) - Mathf.Atan2(Wrist.x, Wrist.z)) * Mathf.Rad2Deg, 0);
+                arm.localPosition = hand.localRotation * Wrist;
+                arm.localRotation = Quaternion.LookRotation(e - arm.localPosition);
+            }
         }
 
         // The runes burn brighter with every power stone.
@@ -49,8 +77,9 @@ namespace TheChain
             steel.SetColor("_RuneGlow", new Color(0.3f * k, 0.75f * k, 1.15f * k, 1));
         }
 
-        static Material Metal(Color c, float metal, float gloss, Vector4 grain, float bump)
+        internal static Material Metal(Color c, float metal, float gloss, Vector4 grain, float bump)
         {
+            if (wear == null) wear = leather = CreatureMesh.MakeRelief(CreatureMesh.Relief.Skin);
             var sh = Resources.Load<Shader>("Steel");
             if (sh == null || !sh.isSupported) return Build.Mat(c, gloss);
             var m = new Material(sh);
@@ -59,10 +88,12 @@ namespace TheChain
             return m;
         }
 
-        Transform Part(Mesh mesh, Material m, bool held)
+        void Part(Mesh mesh, Material m, bool held) => Part(transform, mesh, m, held);
+
+        static Transform Part(Transform parent, Mesh mesh, Material m, bool held)
         {
             var g = new GameObject(mesh.name);
-            g.transform.SetParent(transform, false);
+            g.transform.SetParent(parent, false);
             g.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = m;
             if (held) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; // right by the lantern: its shadow would fill the room
@@ -100,17 +131,12 @@ namespace TheChain
             holder.localPosition = p;
             holder.localRotation = q * Quaternion.Euler(0, HeldYaw, 0);
             holder.localScale = Vector3.one * 0.6f;
-            if (hand == null) return;
-            // The grip is round: the hand turns about it so that the wrist is on the elbow's side, and the arm follows.
-            var e = transform.InverseTransformPoint(holder.parent.TransformPoint(Elbow));
-            hand.localEulerAngles = new Vector3(0, (Mathf.Atan2(e.x, e.z) - Mathf.Atan2(Wrist.x, Wrist.z)) * Mathf.Rad2Deg, 0);
-            arm.localPosition = hand.localRotation * Wrist;
-            arm.localRotation = Quaternion.LookRotation(e - arm.localPosition);
+            glove?.Reach(holder.parent.TransformPoint(Elbow));
         }
 
         // ---------------- Making it ----------------
 
-        class Shell
+        internal class Shell
         {
             public readonly List<Vector3> v = new List<Vector3>(), n = new List<Vector3>();
             readonly List<Vector4> t = new List<Vector4>(); readonly List<Vector2> uv = new List<Vector2>();
@@ -163,7 +189,7 @@ namespace TheChain
 
         static void Forge()
         {
-            wear = CreatureMesh.MakeRelief(CreatureMesh.Relief.Skin); leather = wear;
+            if (wear == null) wear = leather = CreatureMesh.MakeRelief(CreatureMesh.Relief.Skin);
             runes = Runes();
             Color plain = new Color(0.92f, 0, 0), honed = new Color(1.15f, 1, 0), dark = new Color(0.62f, 0, 0);
 
@@ -258,8 +284,6 @@ namespace TheChain
                 return hub + new Vector3(Mathf.Cos(an) * r, Mathf.Sin(an) * r, v < 0.5f ? z : -z);
             }, (u, v) => hub, (u, v, p) => new Vector2(p.x, p.y), new Color(1, 0, 0));
             pommelMesh = po.Done("Pommel");
-
-            Hand();
         }
 
         // A right hand in a leather glove closed round the grip, and the forearm (along z, from the wrist).
@@ -269,24 +293,10 @@ namespace TheChain
             Color glove = new Color(0.27f, 0.155f, 0.085f, 0), cloth = new Color(0.12f, 0.13f, 0.17f, 0);
             Color Leather(Vector3 p, Vector3 n, float open) { var c = glove * Mathf.Lerp(0.3f, 1.15f, open); c.a = 0; return c; }
             Color Cloth(Vector3 p, Vector3 n, float open) { var c = cloth * Mathf.Lerp(0.4f, 1.1f, open); c.a = 0; return c; }
-            var m = new CreatureMesh();
-            var wrist = Wrist;
-            float[] ys = { -0.036f, -0.058f, -0.080f, -0.101f }, rs = { 0.0112f, 0.0116f, 0.0112f, 0.0098f };
-            for (int i = 0; i < 4; i++)
-            {
-                float y = ys[i], r = rs[i];
-                Vector3 k = new Vector3(0.035f, y + 0.004f, 0.018f), a = new Vector3(0.014f, y, 0.0365f), b = new Vector3(-0.0215f, y - 0.002f, 0.024f), c = new Vector3(-0.0265f, y - 0.004f, 0.001f), d = new Vector3(-0.013f, y - 0.005f, -0.0205f);
-                m.Add(0, wrist, k, 0.017f, r + 0.0015f, 0.012f);
-                m.Add(0, k, k, r + 0.003f, r + 0.003f, 0.006f);           // knuckle
-                m.Add(0, k, a, r + 0.0012f, r, 0.004f); m.Add(0, a, b, r + 0.0005f, r, 0.003f); m.Add(0, b, c, r, r - 0.0008f, 0.003f); m.Add(0, c, d, r - 0.0008f, r - 0.0018f, 0.003f);
-            }
-            m.Add(0, wrist, new Vector3(0.024f, -0.07f, -0.03f), 0.022f, 0.02f, 0.015f);                                    // ball of the thumb
-            m.Add(0, new Vector3(0.022f, -0.066f, -0.034f), new Vector3(-0.006f, -0.042f, -0.0325f), 0.0165f, 0.0122f, 0.01f);
-            m.Add(0, new Vector3(-0.006f, -0.042f, -0.0325f), new Vector3(-0.03f, -0.03f, -0.012f), 0.0122f, 0.0098f, 0.004f);
-            m.Skin(0.0032f, Leather);
-            handMesh = m.Finish(new[] { Vector3.zero }); handMesh.name = "Hand";
+            handMesh = Fist(false, Leather); handMesh.name = "Hand";
+            triggerMesh = Fist(true, Leather); triggerMesh.name = "TriggerHand";
 
-            m = new CreatureMesh();
+            var m = new CreatureMesh();
             Vector3 Z(float z, float x = 0, float y = 0) => new Vector3(x, y, z);
             m.Add(0, Z(-0.004f), Z(0.06f), 0.0235f, 0.027f, 0.015f);
             for (int i = 0; i < 3; i++) m.Add(0, Z(0.012f + i * 0.013f, 0, 0.002f), Z(0.013f + i * 0.013f), 0.0255f, 0.0255f, 0.004f); // creases at the wrist
@@ -298,6 +308,27 @@ namespace TheChain
             for (int i = 0; i < 12; i++) { float r = 0.045f + i * 0.0018f; m.Add(0, Z(0.21f + i * 0.06f, 0.006f, 0.006f), Z(0.222f + i * 0.06f, -0.004f, 0.002f), r, r - 0.001f, 0.02f); } // folds of the sleeve
             m.Skin(0.0095f, Cloth);
             armMesh = m.Finish(new[] { Vector3.zero }); armMesh.name = "Arm";
+        }
+
+        static Mesh Fist(bool trigger, CreatureMesh.Paint leather)
+        {
+            var m = new CreatureMesh();
+            var wrist = Wrist;
+            float[] ys = { -0.036f, -0.058f, -0.080f, -0.101f }, rs = { 0.0112f, 0.0116f, 0.0112f, 0.0098f };
+            for (int i = 0; i < 4; i++)
+            {
+                float y = ys[i], r = rs[i];
+                Vector3 k = new Vector3(0.035f, y + 0.004f, 0.018f), a = new Vector3(0.014f, y, 0.0365f), b = new Vector3(-0.0215f, y - 0.002f, 0.024f), c = new Vector3(-0.0265f, y - 0.004f, 0.001f), d = new Vector3(-0.013f, y - 0.005f, -0.0205f);
+                if (trigger && i == 0) { k = new Vector3(0.034f, -0.031f, 0.018f); a = new Vector3(0.026f, -0.019f, 0.046f); b = new Vector3(0.012f, -0.013f, 0.061f); c = new Vector3(0.001f, -0.012f, 0.06f); d = c; }
+                m.Add(0, wrist, k, 0.017f, r + 0.0015f, 0.012f);
+                m.Add(0, k, k, r + 0.003f, r + 0.003f, 0.006f);           // knuckle
+                m.Add(0, k, a, r + 0.0012f, r, 0.004f); m.Add(0, a, b, r + 0.0005f, r, 0.003f); m.Add(0, b, c, r, r - 0.0008f, 0.003f); m.Add(0, c, d, r - 0.0008f, r - 0.0018f, 0.003f);
+            }
+            m.Add(0, wrist, new Vector3(0.024f, -0.07f, -0.03f), 0.022f, 0.02f, 0.015f);                                    // ball of the thumb
+            m.Add(0, new Vector3(0.022f, -0.066f, -0.034f), new Vector3(-0.006f, -0.042f, -0.0325f), 0.0165f, 0.0122f, 0.01f);
+            m.Add(0, new Vector3(-0.006f, -0.042f, -0.0325f), new Vector3(-0.03f, -0.03f, -0.012f), 0.0122f, 0.0098f, 0.004f);
+            m.Skin(0.0032f, leather);
+            return m.Finish(new[] { Vector3.zero });
         }
 
         // A line of angular runes, cut into the fuller.

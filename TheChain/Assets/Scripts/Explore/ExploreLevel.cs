@@ -58,6 +58,7 @@ namespace TheChain
         {
             if (follow != null) { follow.inspecting = false; follow.enabled = false; }
             if (blade != null) Destroy(blade.gameObject);
+            if (gunHolder != null) Destroy(gunHolder.gameObject);
         }
 
         protected abstract void BuildLevel();
@@ -130,6 +131,7 @@ namespace TheChain
             if (item.Contains("_key_")) return Loc.T("Key to floor") + " " + item.Substring(item.Length - 1);
             if (item.Contains("_stone_")) return "Power Stone";
             if (item.StartsWith("charm_")) return "Guardian Charm";
+            if (Gun.IsGun(item, out int gun)) return Gun.All[gun].name;
             switch (item)
             {
                 case "blade": return "Keeper's Blade";
@@ -311,7 +313,7 @@ namespace TheChain
             var v = ToVirtual(screen);
             var p = new Pointer { start = v, last = v, t0 = Time.time };
             // Attacks on the press itself, so it works while the other thumb is on the joystick.
-            if (!Busy && HasBlade && inspecting == null && AttackRect.Contains(v)) { p.role = Role.Ui; Swing(); }
+            if (WeaponPress(v)) p.role = Role.Ui;
             else if (Busy || OverUi(v)) p.role = Role.Ui;
             else if (inspecting == null && (v - StickCenter).magnitude < StickR * 1.4f) p.role = Role.Stick;
             else p.role = Role.Look;
@@ -377,7 +379,7 @@ namespace TheChain
             if (!Physics.Raycast(ray, out var hit, 30f)) return;
             if (inspecting?.room != null) { Haptics.Light(); inspecting.room.OnWorldClick(hit); return; }
             if (inspecting != null) { Haptics.Light(); inspecting.tap?.Invoke(hit.collider.name); return; }
-            if (hit.collider.GetComponentInParent<MonsterBody>() != null) { Swing(); return; }
+            if (hit.collider.GetComponentInParent<MonsterBody>() != null) { Attack(); return; }
             var it = hit.collider.GetComponentInParent<Interactable>();
             // Tapping furniture that has no use of its own: use the thing the player is standing at, if it's that piece.
             if ((it == null || !it.on) && near != null && (hit.point - near.transform.position).magnitude < 2.5f) it = near;

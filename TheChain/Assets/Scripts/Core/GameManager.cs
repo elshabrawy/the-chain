@@ -97,6 +97,8 @@ namespace TheChain
             if (mt >= 0 && mt + 1 < args.Length) StartCoroutine(MonsterTest(args[mt + 1]));
             int po = System.Array.IndexOf(args, "-portrait-test");
             if (po >= 0 && po + 1 < args.Length) StartCoroutine(PortraitTest(args[po + 1]));
+            int gu = System.Array.IndexOf(args, "-gun-test");
+            if (gu >= 0 && gu + 1 < args.Length) StartCoroutine(GunTest(args[gu + 1]));
             int st = System.Array.IndexOf(args, "-sunken-test");
             if (st >= 0 && st + 1 < args.Length) StartCoroutine(SunkenTest(args[st + 1]));
             int dt = System.Array.IndexOf(args, "-daily-test");

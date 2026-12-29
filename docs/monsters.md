@@ -10,6 +10,20 @@ Both temples are one walkable level of three floors. Every room on a floor is op
 5. About 75 s later a stronger one takes its place. These drop 15 coins.
 6. Being caught starts the floor again. Everything found and solved is kept, and so are the wounds the monster already has. A **Guardian Charm** breaks instead, once.
 
+## Guns and bullets
+Every monster killed, first or later, drops a gun the player does not have yet, from weak to strong. Once all six are found, a big box of 9 bullets falls instead. Guns and bullets are kept between floors and chapters.
+
+| Gun | Damage | Bullets a shot | Seconds between shots |
+|---|---|---|---|
+| Flintlock Pistol | 2 | 1 | 1.3 |
+| Revolver | 1.75 | 1 | 0.5 |
+| Blunderbuss | 5.5 up close, less from 3.5 m | 2 | 1.6 |
+| Long Rifle | 3.5 | 1 | 2.1 |
+| Repeater | 2.25 | 1 | 0.42 |
+| Hand Cannon | 11 | 3 | 2.4 |
+
+A gun comes with 3 bullets. Up to two boxes of 4 lie on the floor, in corners away from the player; walking over one takes it, and about 30 s later another turns up elsewhere. An empty gun gives way to the blade. Keys on a computer: F attack, Q next gun, R blade.
+
 The monster holds still while the player looks closely at something, reads, or has a menu open, so puzzles stay fair.
 
 | | Floor 1 | Floor 2 | Floor 3 |
@@ -25,6 +39,7 @@ The monster holds still while the player looks closely at something, reads, or h
 
 ## Code
 - `Explore/ExploreLevel.Monsters.cs`: floors, stairs, chase, combat, drops, HUD. A level opts in by adding to `floors`.
+- `Explore/ExploreLevel.Guns.cs`: dropping, finding, aiming and shooting. `Explore/Gun.cs`: the six guns, how they are made and move. `tools/playtest.ps1 gun-test`: their pictures.
 - `Explore/NavGrid.cs`: finding the way. `Explore/MonsterBody.cs`: each monster's body and movement.
 - `Explore/CreatureMesh.cs`: sculpts a body as one skin over a skeleton (about 0.4 s per monster on a PC, once, while the screen is dark). `Resources/Creature.shader`: the skin.
 - `Explore/Sword.cs` and `Resources/Steel.shader`: the blade, the gloved hand and the swing. The runes burn brighter with every power stone.
