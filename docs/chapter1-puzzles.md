@@ -9,6 +9,8 @@ Design rules applied from the review:
 - **2.5D.** Fixed camera angles per room, tap to inspect, drag to rotate.
 - **Teach by doing.** Each new mechanic first appears in its simplest form.
 
+> Since the monsters update the temple has three floors and every room is open. The puzzles below are unchanged; the Silver Key now opens an alcove instead of the map chamber. See `monsters.md`.
+
 ---
 
 ## The Core Code (the chapter's hidden logic)

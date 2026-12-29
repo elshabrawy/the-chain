@@ -3,14 +3,14 @@ using UnityEngine;
 
 namespace TheChain
 {
-    // Chapter 1 as one walkable temple. Rooms link together: what you find in one room opens another.
+    // Chapter 1 as one walkable temple of three floors. Every room on a floor is open; a monster guards the stairs up.
     //
-    //   Altar (12,20)
-    //        |
-    //   Map chamber (12,10)      Pillar chamber (24,10)
-    //        | silver key              |
-    //   Attic (0,0) -- Hall (12,0) -- Symbol chamber (24,0)
-    //      bronze key   crown/shadow     symbol door
+    //   Floor 3    Horned King's Hall == Altar + Star Chapel     (a ring)
+    //   Floor 2    Shadow Cloister -- Map chamber -- Pillar chamber == Bone Gallery
+    //   Floor 1    Attic -- Hall -- Symbol chamber, all joined from below by the Crypt and the Ossuary
+    //
+    // Floors lie side by side in the xz plane (no two overlap); stairs move the player between them.
+    // Puzzle doors no longer block the way: the great door, the silver door and the ring gate each close an alcove.
     //
     // Stage ids match chapter1.json so hints, journal, coins and stars keep working.
     public partial class TempleLevel : ExploreLevel
@@ -50,11 +50,7 @@ namespace TheChain
             // corridors
             CorridorX(5, 7, 0, 2);
             CorridorX(17, 19, 0, 2);
-            CorridorZ(24, 4, 6, 3);
-            CorridorZ(14.5f, 4, 6, 2);
-            CorridorZ(14.5f, 14, 16, 2);
-
-            Look.Dust(transform, new Vector3(12, 1.5f, 8), new Vector3(36, 3, 28));
+            BuildFloors();
 
             Vector3 spawn;
             switch (CurrentStage.id)
@@ -62,9 +58,9 @@ namespace TheChain
                 case Box: spawn = new Vector3(-3, 0.05f, -4.6f); break;
                 case Shadow: spawn = new Vector3(11, 0.05f, -2); break;
                 case Door: spawn = new Vector3(21, 0.05f, -1); break;
-                case Seq: spawn = new Vector3(24, 0.05f, 8); break;
-                case MapId: spawn = new Vector3(13, 0.05f, 8); break;
-                default: spawn = new Vector3(14.5f, 0.05f, 18); break;
+                case Seq: spawn = FloorOpen(1) ? new Vector3(24, 0.05f, 8) : new Vector3(21, 0.05f, -1); break;
+                case MapId: spawn = FloorOpen(1) ? new Vector3(13, 0.05f, 8) : new Vector3(21, 0.05f, -1); break;
+                default: spawn = FloorOpen(2) ? new Vector3(14.5f, 0.05f, 18) : FloorOpen(1) ? new Vector3(13, 0.05f, 8) : new Vector3(11, 0.05f, -2); break;
             }
             Spawn(spawn, 0);
 
@@ -77,7 +73,7 @@ namespace TheChain
 
         void BuildMapChamber()
         {
-            Room(new Vector2(12, 10), floorMat, new[] { new Gap(14.5f, 2) }, None, new[] { new Gap(14.5f, 2) }, None);
+            Room(new Vector2(12, 10), floorMat, new[] { new Gap(14.5f, 2) }, new[] { new Gap(7.6f, 1.8f) }, None, new[] { new Gap(9, 2) });
             AddArea(MapId, new Rect(7, 6, 10, 8));
             Look.Torch(transform, new Vector3(16.4f, 2.3f, 13.75f));
 
@@ -156,7 +152,7 @@ namespace TheChain
 
         void BuildAltar()
         {
-            Room(new Vector2(12, 20), floorMat, None, None, new[] { new Gap(14.5f, 2) }, None);
+            Room(new Vector2(12, 20), floorMat, new[] { new Gap(16.05f, 1.5f) }, None, None, new[] { new Gap(20.5f, 2) });
             AddArea(Master, new Rect(7, 16, 10, 8));
             var moon = new GameObject("Moonlight").AddComponent<Light>();
             moon.transform.SetParent(transform, false);
@@ -177,6 +173,7 @@ namespace TheChain
             Spot(new Vector3(11.0f, 0, 19.2f), "Turn the altar lock", () =>
             {
                 if (gm.HasFlag("altar_lock") || Solved(Master)) { gm.Toast("The lock has already sunk into the altar."); return; }
+                if (!BossBeaten(2)) { gm.Toast("A shadow lies over the altar. Its master still walks this floor. Beat it first.", 3.5f); return; }
                 AskCode("Altar Lock", 4, code =>
                 {
                     if (code != "5317") { Wrong(Master, "The altar does not answer."); return false; }
@@ -226,7 +223,7 @@ namespace TheChain
         }
 
         protected override bool InBag(string item) => !item.StartsWith("gem_") && !item.StartsWith("lib_")
-            && !item.StartsWith("tower_")
+            && !item.StartsWith("tower_") && !item.StartsWith("c2_") && item != "sea_key"
             && item != "second_link" && item != "third_link" && item != "fourth_link" && item != "chapter3_key" && item != "chapter4_key";
 
         protected override string ItemText(string item)
@@ -257,7 +254,7 @@ namespace TheChain
                 case "bowl_piece": return "A shallow stone bowl.";
                 case "chapter2_key": return "It opens the way to the Sunken Temple.";
                 case "first_link": return "Rare artifact: the first link of the Chain.";
-                default: return "";
+                default: return MonsterItemText(item);
             }
         }
     }

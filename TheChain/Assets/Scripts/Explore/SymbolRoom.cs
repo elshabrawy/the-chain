@@ -29,7 +29,7 @@ namespace TheChain
             // Shell: 10 x 14. West door from the hall, the great door north.
             Cube(new Vector3(24, -0.1f, -3), new Vector3(10, 0.2f, 14), floorMat, "Floor");
             WallX(4, 19, 29, H, new Gap(24, 3));
-            WallX(-10, 19, 29, H);
+            WallX(-10, 19, 29, H, new Gap(23, 1.8f)); // down to the ossuary
             WallZ(29, -10, 4, H);
             WallZ(19, -10, 4, H, new Gap(0, 2));
             AddArea(Door, new Rect(19, -10, 10, 14));

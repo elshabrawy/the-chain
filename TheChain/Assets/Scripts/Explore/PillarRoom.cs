@@ -28,12 +28,12 @@ namespace TheChain
 
         void BuildPillarChamber()
         {
-            // Shell: 10 x 14, entered from the symbol chamber to the south.
+            // Shell: 10 x 14. West to the map chamber, two doors east to the bone gallery.
             Cube(new Vector3(24, -0.1f, 13), new Vector3(10, 0.2f, 14), floorMat, "Floor");
-            WallX(6, 19, 29, H, new Gap(24, 3));
+            WallX(6, 19, 29, H);
             WallX(20, 19, 29, H);
-            WallZ(19, 6, 20, H);
-            WallZ(29, 6, 20, H);
+            WallZ(19, 6, 20, H, new Gap(7.6f, 1.8f));
+            WallZ(29, 6, 20, H, new Gap(12.8f, 2), new Gap(18, 1.8f));
             AddArea(Seq, new Rect(19, 6, 10, 14));
             Look.Torch(transform, new Vector3(19.6f, 2.3f, 19.75f));
             Look.Torch(transform, new Vector3(28.4f, 2.3f, 19.75f));

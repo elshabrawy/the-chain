@@ -44,6 +44,9 @@ namespace TheChain
             Screen.orientation = ScreenOrientation.LandscapeLeft;
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
             Application.targetFrameRate = 60;
+            // Automated tests never touch the player's own progress, and tests running side by side don't touch each other's.
+            var targs = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < targs.Length; i++) if (targs[i].StartsWith("-") && targs[i].EndsWith("-test")) { SaveSystem.UseTestSlot(targs[i] + "_" + System.IO.Path.GetFileName(targs[i + 1])); Application.runInBackground = true; }
             Save = SaveSystem.Load();
             LoadContent();
 
@@ -90,6 +93,12 @@ namespace TheChain
             if (lb >= 0 && lb + 1 < args.Length) StartCoroutine(LibraryTest(args[lb + 1]));
             int tw = System.Array.IndexOf(args, "-tower-test");
             if (tw >= 0 && tw + 1 < args.Length) StartCoroutine(TowerTest(args[tw + 1]));
+            int mt = System.Array.IndexOf(args, "-monster-test");
+            if (mt >= 0 && mt + 1 < args.Length) StartCoroutine(MonsterTest(args[mt + 1]));
+            int po = System.Array.IndexOf(args, "-portrait-test");
+            if (po >= 0 && po + 1 < args.Length) StartCoroutine(PortraitTest(args[po + 1]));
+            int st = System.Array.IndexOf(args, "-sunken-test");
+            if (st >= 0 && st + 1 < args.Length) StartCoroutine(SunkenTest(args[st + 1]));
             int dt = System.Array.IndexOf(args, "-daily-test");
             if (dt >= 0 && dt + 1 < args.Length) StartCoroutine(DailyTest(args[dt + 1]));
             int tr = System.Array.IndexOf(args, "-trailer");
@@ -556,8 +565,8 @@ namespace TheChain
             lv.TestTap("Gem"); lv.TestTap("BronzeKey");
             Check("gem part and bronze key", HasItem("chain_gem_1") && HasItem("bronze_key"));
             lv.TestCloseInspect();
-            lv.TestUse("Open the door");
-            Check("attic door opened", HasFlag("g1"));
+            lv.TestUse("Open the bronze chest");
+            Check("bronze key opens the chest", HasItem("charm_a") && !HasItem("bronze_key"));
             yield return Shot("done");
             Application.Quit();
         }
@@ -780,7 +789,7 @@ namespace TheChain
             sway.enabled = false;
             var lv = new GameObject("Level");
             string first = data.puzzles[0].id;
-            level = first.StartsWith("c4_") ? lv.AddComponent<TowerLevel>() : first.StartsWith("c3_") ? (ExploreLevel)lv.AddComponent<LibraryLevel>() : lv.AddComponent<TempleLevel>();
+            level = first.StartsWith("c4_") ? lv.AddComponent<TowerLevel>() : first.StartsWith("c3_") ? (ExploreLevel)lv.AddComponent<LibraryLevel>() : first.StartsWith("c2_") ? lv.AddComponent<SunkenLevel>() : lv.AddComponent<TempleLevel>();
             level.Init(this, data, cam);
             current = level.CurrentStage;
             view = View.Explore;
@@ -1116,8 +1125,8 @@ namespace TheChain
         {
             var d = Def(Save.currentPuzzle) ?? chapters[0].puzzles[0];
             int c = ChapterOf(d.id);
-            if (chapters[c].freeOrder && Save.Stat(d.id).solved && string.IsNullOrEmpty(d.next)) { SetChapter(c); GoTo(View.Map); return; }
             if (chapters[c].explore) { OpenExplore(c); return; }
+            if (chapters[c].freeOrder && Save.Stat(d.id).solved && string.IsNullOrEmpty(d.next)) { SetChapter(c); GoTo(View.Map); return; }
             OpenPuzzle(d);
         }
 
@@ -1284,7 +1293,7 @@ namespace TheChain
             if (s.solved) Text(new Rect(r.x + r.width / 2, r.y + 34, r.width / 2 - 8, 34), "SOLVED", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 14, normal = { textColor = new Color(0.5f, 0.9f, 0.5f) } });
             else if (!open) Text(new Rect(r.x + r.width / 2, r.y + 34, r.width / 2 - 8, 34), "Sealed", new GUIStyle(small) { alignment = TextAnchor.MiddleCenter, fontSize = 14 });
             GUI.enabled = open && !hallBlocked && !showJournal;
-            if (Btn(new Rect(r.x + 30, r.y + 72, r.width - 60, 40), s.solved ? "Replay" : (gate ? "Open" : "Enter"))) OpenPuzzle(p);
+            if (Btn(new Rect(r.x + 30, r.y + 72, r.width - 60, 40), data.explore ? "Explore" : s.solved ? "Replay" : (gate ? "Open" : "Enter"))) { if (data.explore) OpenExplore(chapterIdx); else OpenPuzzle(p); }
             GUI.enabled = true;
         }
 
@@ -1314,6 +1323,15 @@ namespace TheChain
             if (showHint) DrawHint();
             if (showJournal) DrawJournal();
             if (overlayImage != null) DrawImage();
+        }
+
+        // The control panel of a puzzle room that stands inside a walkable chapter.
+        public void DrawRoomPanel(PuzzleRoom r)
+        {
+            var panel = new Rect(0, vh - 150, vw, 150);
+            GUI.DrawTexture(panel, hudTex);
+            GUI.DrawTexture(new Rect(0, vh - 152, vw, 2), Look.Rounded(Build.Gold, Build.Gold, 4, 1, 1));
+            if (!ModalOpen) r.DrawControls(panel);
         }
 
         public Rect Overlay(float w, float h)

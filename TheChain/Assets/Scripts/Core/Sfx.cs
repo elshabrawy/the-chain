@@ -7,7 +7,8 @@ namespace TheChain
     public static class Sfx
     {
         public const string Click = "click", Wrong = "wrong", Solve = "solve", Shard = "shard", Hint = "hint", Chapter = "chapter", Turn = "turn",
-            Pickup = "pickup", Unlock = "unlock", Shatter = "shatter", Slam = "slam", Gem = "gem";
+            Pickup = "pickup", Unlock = "unlock", Shatter = "shatter", Slam = "slam", Gem = "gem",
+            Growl = "growl", Roar = "roar", Swing = "swing", Hit = "hit", Beat = "beat";
         const int SR = 22050;
 
         static AudioSource fx;
@@ -252,6 +253,50 @@ namespace TheChain
                         for (int n = 0; n < notes.Length; n++) { float tn = t - n * 0.08f; if (tn > 0) v += Bell(notes[n], tn, 1.6f) * (1 + 0.3f * Mathf.Sin(tn * 20)); }
                         v += Mathf.Sin(2 * Mathf.PI * 146.8f * t) * Mathf.Clamp01(t / 0.3f) * Mathf.Exp(-t * 1.2f) * 0.6f;
                         d[i] = v * 0.13f;
+                    }
+                    return Clip(name, d);
+                }
+                case Growl:
+                case Roar:
+                {
+                    // a throat: a low rough buzz through breathy noise; the roar is longer, louder and falls
+                    bool roar = name == Roar;
+                    var d = new float[(int)(SR * (roar ? 1.7f : 1.0f))];
+                    var rnd = new System.Random(roar ? 3 : 9);
+                    float lp = 0, ph = 0, len = d.Length / (float)SR;
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, k = t / len;
+                        float f = (roar ? 125 - 65 * k : 62 + 18 * Mathf.Sin(k * Mathf.PI)) * (1 + 0.08f * Mathf.Sin(2 * Mathf.PI * 27 * t));
+                        ph += f / SR;
+                        float saw = 2 * (ph - Mathf.Floor(ph)) - 1;
+                        lp += (((float)rnd.NextDouble() - 0.5f) - lp) * 0.25f;
+                        float env = Mathf.Clamp01(t / 0.08f) * Mathf.Pow(1 - k, 1.3f), rough = 0.65f + 0.35f * Mathf.Sin(2 * Mathf.PI * 33 * t);
+                        d[i] = (float)System.Math.Tanh((saw * 0.8f + lp * 1.8f) * rough * 1.6f) * env * (roar ? 0.6f : 0.4f);
+                    }
+                    return Clip(name, d);
+                }
+                case Swing:
+                {
+                    var d = new float[(int)(SR * 0.3f)];
+                    float lp = 0;
+                    for (int i = 0; i < d.Length; i++) { float k = i / (float)d.Length; lp += ((Random.value - 0.5f) - lp) * (0.15f + 0.5f * Mathf.Sin(k * Mathf.PI)); d[i] = lp * Mathf.Sin(k * Mathf.PI) * 0.7f; }
+                    return Clip(name, d);
+                }
+                case Hit:
+                {
+                    var d = new float[(int)(SR * 0.4f)];
+                    for (int i = 0; i < d.Length; i++) { float t = i / (float)SR; d[i] = (Random.value - 0.5f) * Mathf.Exp(-t * 45) * 0.8f + Mathf.Sin(2 * Mathf.PI * (90 - 60 * t) * t) * Mathf.Exp(-t * 14) * 0.7f + Bell(1244, t, 16) * 0.14f; }
+                    return Clip(name, d);
+                }
+                case Beat:
+                {
+                    // lub-dub
+                    var d = new float[(int)(SR * 0.4f)];
+                    for (int i = 0; i < d.Length; i++)
+                    {
+                        float t = i / (float)SR, u = t - 0.17f;
+                        d[i] = Mathf.Sin(2 * Mathf.PI * 58 * t) * Mathf.Exp(-t * 22) * 0.8f + (u > 0 ? Mathf.Sin(2 * Mathf.PI * 50 * u) * Mathf.Exp(-u * 20) * 0.6f : 0);
                     }
                     return Clip(name, d);
                 }

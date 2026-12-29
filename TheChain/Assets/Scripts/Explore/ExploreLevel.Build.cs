@@ -56,6 +56,32 @@ namespace TheChain
             WallZ(c.x - 5, c.y - 4, c.y + 4, H, w);
         }
 
+        // A room of any size, x0..x1 by z0..z1.
+        protected void Chamber(float x0, float x1, float z0, float z1, Gap[] n, Gap[] e, Gap[] s, Gap[] w)
+        {
+            Cube(new Vector3((x0 + x1) / 2, -0.1f, (z0 + z1) / 2), new Vector3(x1 - x0, 0.2f, z1 - z0), floorMat, "Floor");
+            WallX(z1, x0, x1, H, n);
+            WallX(z0, x0, x1, H, s);
+            WallZ(x1, z0, z1, H, e);
+            WallZ(x0, z0, z1, H, w);
+        }
+
+        // Things to run around.
+        protected void Column(float x, float z)
+        {
+            Flat(PrimitiveType.Cylinder, new Vector3(x, 1.5f, z), new Vector3(0.75f, 1.5f, 0.75f), wallMat);
+            Cube(new Vector3(x, 0.12f, z), new Vector3(1.0f, 0.24f, 1.0f), wallMat);
+            NoColliders(Cube(new Vector3(x, 2.9f, z), new Vector3(1.0f, 0.2f, 1.0f), wallMat));
+        }
+
+        protected void Coffin(float x, float z, bool alongX)
+        {
+            var s = alongX ? new Vector3(2.2f, 0.7f, 1.0f) : new Vector3(1.0f, 0.7f, 2.2f);
+            Cube(new Vector3(x, 0.35f, z), s, wallMat, "Coffin");
+            Cube(new Vector3(x, 0.78f, z), new Vector3(s.x + 0.15f, 0.16f, s.z + 0.15f), floorMat, "Coffin");
+            SymbolAt(2, transform, new Vector3(x, 0.88f, z), 0.7f, goldGlow).transform.localEulerAngles = new Vector3(90, 0, 0);
+        }
+
         protected static Gap[] None => new Gap[0];
 
         protected void CorridorX(float x0, float x1, float z, float w)

@@ -3,7 +3,7 @@
   "shortTitle": "I · Forgotten Temple",
   "explore": true,
   "freeOrder": false,
-  "goalText": "Solve every puzzle and find every Relic Shard for 3 stars on the Master Puzzle.",
+  "goalText": "Climb three floors. Beat the monsters for their keys, solve every room, and close the Chain at the altar.",
   "completeText": "Chapter complete! The Sunken Temple awaits...",
   "puzzles": [
     {
@@ -11,7 +11,7 @@
       "title": "The Attic",
       "type": "Combination",
       "difficulty": "Tutorial",
-      "intro": "A letter led you to this dusty attic:\n\n\"Every answer creates another question.\"\n\nAn old box with a round hollow in its lid sits on the floor, sealed with a 3-digit lock. A grandfather clock has stopped. The door is locked.\n\nEverything in this room is part of one puzzle. Push the circle to walk and turn, drag the screen to look around, and tap things to look closer.",
+      "intro": "A letter led you to this dusty attic:\n\n\"Every answer creates another question.\"\n\nAn old box with a round hollow in its lid sits on the floor, sealed with a 3-digit lock. A grandfather clock has stopped. The doors stand open, and on a stand by the east door lies an old BLADE. You are not alone in this temple.\n\nEverything in this room is part of one puzzle. Push the circle to walk and turn, drag the screen to look around, and tap things to look closer.",
       "solution": "142",
       "hints": [
         "The lid seems to tell you where to begin.",
@@ -48,7 +48,7 @@
       "title": "The Locked Door",
       "type": "SymbolLogic",
       "difficulty": "Easy-Medium",
-      "intro": "A great stone door with three dark wheels blocks the way north. A carved eye stares from the south wall, a bronze mirror stands in the middle of the room, and a star on the east wall has lost one of its points.\n\nThe door waits for light. Everything in this room is part of the puzzle.",
+      "intro": "A great stone door with three dark wheels is set in the north wall. A carved eye stares from the south wall, a bronze mirror stands in the middle of the room, and a star on the east wall has lost one of its points.\n\nThe door waits for light. Everything in this room is part of the puzzle.",
       "solution": "0,1,2",
       "hints": [
         "Each inscription describes one symbol. Which light did you already find?",
@@ -89,7 +89,7 @@
       "title": "The Secret Chamber",
       "type": "SymbolCode",
       "difficulty": "Hard",
-      "intro": "The Silver Key turns in a hidden lock in the hall. Behind it: a chamber whose wall holds a map of the temple.\n\nA path runs through four rooms, but each room is marked only with a number. Four stone rings wait below the map.",
+      "intro": "A quiet chamber. One wall holds a map of the temple.\n\nA path runs through four rooms, but each room is marked only with a number. Four stone rings wait below the map.",
       "solution": "0,1,2,3",
       "hints": [
         "You've seen these numbers before, but not as numbers. Check your Journal.",

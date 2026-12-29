@@ -80,7 +80,7 @@ namespace TheChain
         static string Key = MainKey;
 
         // Automated tests play in a slot of their own, so they never touch the player's progress.
-        public static void UseTestSlot() => Key = MainKey + "_test";
+        public static void UseTestSlot(string name = null) { if (name != null || Key == MainKey) Key = MainKey + "_test" + name; }
 
         public static SaveData Load()
         {

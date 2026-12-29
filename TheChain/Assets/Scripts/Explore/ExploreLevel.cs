@@ -20,7 +20,7 @@ namespace TheChain
         Transform marker;
 
         // Areas name the room the player is in and show its story the first time.
-        class Area { public string stageId; public Rect bounds; }
+        class Area { public string stageId, title; public Rect bounds; }
         readonly List<Area> areas = new List<Area>();
         // 3D text draws on top of walls, so each room's writing is shown only while the player is in that room.
         readonly List<KeyValuePair<Renderer, Area>> roomTexts = new List<KeyValuePair<Renderer, Area>>();
@@ -49,6 +49,7 @@ namespace TheChain
                 var a = areas.Find(x => x.bounds.Contains(new Vector2(p.x, p.z)));
                 roomTexts.Add(new KeyValuePair<Renderer, Area>(tm.GetComponent<Renderer>(), a));
             }
+            SetupFloors();
             marker = Build.Prim(PrimitiveType.Sphere, transform, Vector3.zero, Vector3.one * 0.12f, Build.Glow(Build.Gold, 2.5f), name: "Marker").transform;
             Destroy(marker.GetComponent<Collider>());
         }
@@ -56,6 +57,7 @@ namespace TheChain
         void OnDestroy()
         {
             if (follow != null) { follow.inspecting = false; follow.enabled = false; }
+            if (blade != null) Destroy(blade.gameObject);
         }
 
         protected abstract void BuildLevel();
@@ -82,6 +84,8 @@ namespace TheChain
         }
 
         protected void AddArea(string stageId, Rect xzBounds) => areas.Add(new Area { stageId = stageId, bounds = xzBounds });
+        // A room without a puzzle of its own: it only has a name.
+        protected void NameArea(string title, Rect xzBounds) => areas.Add(new Area { title = title, bounds = xzBounds });
 
         // A pickup: use it to put it in the bag.
         protected Interactable Pickup(GameObject go, string item, string message)
@@ -123,8 +127,18 @@ namespace TheChain
         {
             if (item.StartsWith("gear_")) return "Brass Gear";
             if (item.StartsWith("weight_")) return Loc.T("Bronze Weight") + " " + item.Substring(7);
+            if (item.Contains("_key_")) return Loc.T("Key to floor") + " " + item.Substring(item.Length - 1);
+            if (item.Contains("_stone_")) return "Power Stone";
+            if (item.StartsWith("charm_")) return "Guardian Charm";
             switch (item)
             {
+                case "blade": return "Keeper's Blade";
+                case "sea_key": return "Coral Key";
+                case "gem_water": return "Sapphire";
+                case "gem_fire": return "Ruby";
+                case "gem_earth": return "Emerald";
+                case "gem_wind": return "Topaz";
+                case "chapter3_key": return "Chapter 3 Key";
                 case "bronze_key": return "Bronze Key";
                 case "silver_key": return "Silver Key";
                 case "brass_key": return "Brass Key";
@@ -203,7 +217,7 @@ namespace TheChain
         public void TestPitch(float p) => follow.pitch = p;
         public void TestTurn(float deg) => player.Turn(deg);
 
-        bool Busy => cinematic || noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
+        bool Busy => cinematic || lost || noteText != null || lockDigits != null || chooseItems != null || gm.ModalOpen;
 
         // ---------- Inspecting (zoomed in on one object) ----------
 
@@ -214,6 +228,7 @@ namespace TheChain
             public Vector3[] looks;      // what each view looks at
             public Action<string> tap;   // name of the tapped part
             public int view;
+            public PuzzleRoom room;      // a whole puzzle screen standing in this level: it gets the taps and draws its own controls
         }
 
         protected Inspect inspecting;
@@ -265,7 +280,7 @@ namespace TheChain
         // Rooms with several steps give hints for the step the player is on.
         protected virtual PuzzleDef StepHints() => null;
 
-        string AreaTitle => inspecting != null ? Loc.T(inspecting.title) : currentArea == null ? chapter.shortTitle : gm.DefTitle(currentArea.stageId);
+        string AreaTitle => inspecting != null ? Loc.T(inspecting.title) : currentArea == null ? chapter.shortTitle : currentArea.title != null ? Loc.T(currentArea.title) : gm.DefTitle(currentArea.stageId);
 
         // ---------- Input ----------
 
@@ -285,6 +300,7 @@ namespace TheChain
             if (v.y < 80) return true;                                       // top bar
             if (near != null && inspecting == null && UseRect.Contains(v)) return true;
             if (v.y > RefHeight - 90 && Mathf.Abs(v.x - vw / 2) < BagWidth / 2 + 20) return true; // bag
+            if (inspecting?.room != null) return v.y > RefHeight - 152;      // the room's own panel
             if (inspecting != null && v.y > RefHeight - 110) return true;    // inspect controls
             if (inspecting != null && v.y > RefHeight - 200 && Mathf.Abs(v.x - vw / 2) < BagWidth / 2 + 20) return true; // bag while inspecting
             return false;
@@ -294,7 +310,9 @@ namespace TheChain
         {
             var v = ToVirtual(screen);
             var p = new Pointer { start = v, last = v, t0 = Time.time };
-            if (Busy || OverUi(v)) p.role = Role.Ui;
+            // Attacks on the press itself, so it works while the other thumb is on the joystick.
+            if (!Busy && HasBlade && inspecting == null && AttackRect.Contains(v)) { p.role = Role.Ui; Swing(); }
+            else if (Busy || OverUi(v)) p.role = Role.Ui;
             else if (inspecting == null && (v - StickCenter).magnitude < StickR * 1.4f) p.role = Role.Stick;
             else p.role = Role.Look;
             pointers[id] = p;
@@ -357,7 +375,9 @@ namespace TheChain
         {
             var ray = cam.ScreenPointToRay(screen);
             if (!Physics.Raycast(ray, out var hit, 30f)) return;
+            if (inspecting?.room != null) { Haptics.Light(); inspecting.room.OnWorldClick(hit); return; }
             if (inspecting != null) { Haptics.Light(); inspecting.tap?.Invoke(hit.collider.name); return; }
+            if (hit.collider.GetComponentInParent<MonsterBody>() != null) { Swing(); return; }
             var it = hit.collider.GetComponentInParent<Interactable>();
             // Tapping furniture that has no use of its own: use the thing the player is standing at, if it's that piece.
             if ((it == null || !it.on) && near != null && (hit.point - near.transform.position).magnitude < 2.5f) it = near;
@@ -422,6 +442,7 @@ namespace TheChain
             if (near != null && (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
                 DoUse();
             if (inspecting != null && !Busy && Input.GetKeyDown(KeyCode.Escape)) CloseInspect();
+            MonsterTick();
             Tick();
         }
 
@@ -466,6 +487,8 @@ namespace TheChain
                 return;
             }
 
+            if (lost) { DrawLost(); return; }
+
             if (lensOn && inspecting != null)
             {
                 if (lensTex == null) lensTex = MakeLensTexture();
@@ -481,6 +504,13 @@ namespace TheChain
             if (gm.Btn(new Rect(vw - 320, 10, 145, 52), "Journal")) gm.OpenJournal();
             if (gm.Btn(new Rect(vw - 165, 10, 150, 52), "Hint")) gm.OpenHint(StepHints() ?? CurrentStage);
 
+            DrawMonsterHud();
+
+            if (inspecting?.room != null)
+            {
+                gm.DrawRoomPanel(inspecting.room);
+                return;
+            }
             if (inspecting == null)
             {
                 // Round joystick: push up to walk, sideways to turn.
@@ -495,7 +525,7 @@ namespace TheChain
                     gm.Text(new Rect(vw - 560, vh - 250, 520, 40), near.prompt, new GUIStyle(gm.BodyStyle) { alignment = TextAnchor.MiddleRight, fontStyle = FontStyle.Bold }, true);
                     if (gm.Btn(UseRect, "Use")) DoUse();
                 }
-                else if (!Busy)
+                else if (!Busy && !HasBlade)
                     gm.Text(new Rect(vw - 560, vh - 160, 520, 30), "Drag to look around. Tap things to use them.", new GUIStyle(gm.SmallStyle) { alignment = TextAnchor.MiddleRight });
             }
             else
@@ -536,7 +566,7 @@ namespace TheChain
         List<string> BagItems()
         {
             var items = new List<string>();
-            foreach (var it in gm.Save.items) if (!it.StartsWith("flag:") && InBag(it)) items.Add(it);
+            foreach (var it in gm.Save.items) if (!it.StartsWith("flag:") && !ShownInHud(it) && InBag(it)) items.Add(it);
             return items;
         }
 
@@ -569,7 +599,7 @@ namespace TheChain
         // ---------- Hooks for the automated playthrough test (desktop test builds only) ----------
         public bool TestUse(string prompt)
         {
-            var all = interactables.FindAll(x => x != null && x.on && x.prompt.StartsWith(prompt));
+            var all = interactables.FindAll(x => x != null && x.on && x.gameObject.activeInHierarchy && x.prompt.StartsWith(prompt));
             all.Sort((a, b) => (a.transform.position - player.transform.position).sqrMagnitude.CompareTo((b.transform.position - player.transform.position).sqrMagnitude));
             var i = all.Count > 0 ? all[0] : null;
             if (i == null) { Debug.Log("[TEST] no usable thing: " + prompt); return false; }
@@ -582,6 +612,7 @@ namespace TheChain
         public void TestCloseNote() { noteText = null; }
         public void TestLens(bool on) => lensOn = on;
         public void TestCloseInspect() => CloseInspect();
+        public PuzzleRoom TestRoom => inspecting?.room;
         public void TestView(int v) => SetView(v);
         public void TestChoose(string item)
         {
@@ -592,6 +623,7 @@ namespace TheChain
         {
             var cc = player.GetComponent<CharacterController>();
             cc.enabled = false; player.transform.position = pos; cc.enabled = true;
+            UpdateFloor();
         }
 
         void DrawNote()

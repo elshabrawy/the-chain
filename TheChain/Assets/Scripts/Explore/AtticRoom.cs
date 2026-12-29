@@ -35,7 +35,7 @@ namespace TheChain
             // Room shell (16 x 12), door east into the temple corridor
             Cube(new Vector3(AX, -0.1f, AZ), new Vector3(16, 0.2f, 12), woodFloor, "Floor");
             WallX(AZ + 6, AX - 8, AX + 8, H);
-            WallX(AZ - 6, AX - 8, AX + 8, H);
+            WallX(AZ - 6, AX - 8, AX + 8, H, new Gap(1.5f, 2)); // down to the crypt
             WallZ(AX + 8, AZ - 6, AZ + 6, H, new Gap(0, 2));
             WallZ(AX - 8, AZ - 6, AZ + 6, H);
             // roof beams
@@ -60,13 +60,8 @@ namespace TheChain
             Shard(Box, new Vector3(-10.4f, 0.3f, 5.4f));
 
             g1 = MakeGate(new Vector3(5, 0, 0), 2, false, Look.Wood(new Color(0.5f, 0.33f, 0.2f)), "AtticDoor");
-            Build.Prim(PrimitiveType.Cube, g1.transform, new Vector3(-0.2f, 1.1f, -0.6f), new Vector3(0.05f, 0.18f, 0.12f), Build.Mat(new Color(0.7f, 0.45f, 0.2f), 0.6f), name: "Keyhole");
-            Use(g1.gameObject, "Open the door", () =>
-            {
-                if (gm.HasItem("bronze_key")) { gm.TakeItem("bronze_key"); gm.SetFlag("g1"); g1.Open(); gm.Toast("The bronze key turns. The door opens."); }
-                else gm.Toast("Locked. There is a bronze keyhole.");
-            }, 1.5f, 2.9f);
-            if (gm.HasFlag("g1") || Solved(Shadow)) g1.Open(true);
+            g1.Open(true); // every room is open now; the bronze key opens a chest in the crypt
+            BladeStand(new Vector3(3.4f, 0, 2.6f));
         }
 
         void Lamp(Vector3 pos)
@@ -544,6 +539,15 @@ namespace TheChain
 
         protected override PuzzleDef StepHints()
         {
+            // The rooms are open in any order: help with the room the player is in.
+            switch (AreaStage)
+            {
+                case Shadow: if (!Solved(Shadow)) return HallHints(); break;
+                case Door: if (!Solved(Door)) return SymbolHints(); break;
+                case Seq: if (!Solved(Seq)) return PillarHints(); break;
+                case MapId: if (!Solved(MapId)) return gm.Def(MapId); break;
+                case Master: if (!Solved(Master)) return AltarHints() ?? gm.Def(Master); break;
+            }
             if (Solved(Box)) return HallHints();
             string step; string[] h;
             int gears = 0;

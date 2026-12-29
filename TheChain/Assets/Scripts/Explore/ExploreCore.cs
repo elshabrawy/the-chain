@@ -7,6 +7,7 @@ namespace TheChain
     {
         public Vector2 input;          // x = right, y = forward (world +Z)
         public float speed = 3.2f;
+        public float backSpeed = 1f;   // share of the speed when walking backwards
         CharacterController cc;
         Transform model, armL, armR, legL, legR;
         float vy, walk;
@@ -76,7 +77,7 @@ namespace TheChain
         {
             // First person: up/down walk forward/back, left/right turn.
             model.Rotate(0, input.x * TurnSpeed * Time.deltaTime, 0, Space.World);
-            var move = model.forward * input.y;
+            var move = model.forward * input.y * (input.y < 0 ? backSpeed : 1);
             bool moving = move.sqrMagnitude > 0.01f;
             if (moving) walk += Time.deltaTime * 9f * move.magnitude;
             else walk = Mathf.MoveTowards(walk, Mathf.Round(walk / Mathf.PI) * Mathf.PI, Time.deltaTime * 6f);

@@ -1,10 +1,11 @@
 {
   "chapterTitle": "Chapter 2 — The Sunken Temple",
   "shortTitle": "II · Sunken Temple",
+  "explore": true,
   "freeOrder": true,
-  "goalText": "Enter the shrines in any order. Bring back all four parts of the Heart to open the gate.",
+  "goalText": "Climb three floors. Beat the monsters for their keys, and bring all four parts of the Heart to the gate.",
   "completeText": "You escaped the Sunken Temple. The Library awaits...",
-  "intro": "The letter led you to the coast, where old stairs go down under the sea. You enter the SUNKEN TEMPLE and the entrance seals behind you.\n\nIn the great hall stands a gate carved with an empty HEART: four sockets around a cold stone. Four shrines open off the hall: Water, Fire, Earth and Wind.\n\nEach shrine hides one part of the Heart. Bring all four back to open the gate and escape.",
+  "intro": "The letter led you to the coast, where old stairs go down under the sea. You enter the SUNKEN TEMPLE and the entrance seals behind you.\n\nAt the top of the temple stands a gate carved with an empty HEART: four sockets around a cold stone. Four shrines lie on the floors below it: Water, Fire, Earth and Wind.\n\nEach shrine hides one part of the Heart. Bring all four to the gate to escape. But something swims in the dark here, and it has heard you.",
   "puzzles": [
     {
       "id": "c2_r1_water",
@@ -119,7 +120,7 @@
       "title": "The Heart Gate",
       "type": "Master",
       "difficulty": "Master",
-      "intro": "You return to the great hall with four parts of the Heart. Four sockets surround the cold stone: North, East, South and West.\n\nA SUN is carved on the right of the gate, a MOON on the left. Above the gate:\n\"Where the sun is born, the smallest begins.\nFollow the sun's path, each greater than the last.\"",
+      "intro": "The top of the temple, and the only way out. Four sockets surround the cold stone: North, East, South and West.\n\nA SUN is carved on the right of the gate, a MOON on the left. Above the gate:\n\"Where the sun is born, the smallest begins.\nFollow the sun's path, each greater than the last.\"",
       "solution": "N:earth,E:wind,S:water,W:fire",
       "hints": [
         "Each part carries a number. Your Journal has all four: 3, 4, 5 and 9.",

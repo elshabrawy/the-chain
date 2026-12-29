@@ -7,6 +7,10 @@ namespace TheChain
     {
         protected Material stone, dark;
 
+        // Set before Init when the shrine stands inside a walkable level: a lamp of its own instead of a light over
+        // the whole level, and nothing invisible to bump into on the floor.
+        public bool embedded;
+
         protected void Shell(Color lightColor, float lightIntensity = 0.8f, float wallZ = 3f)
         {
             stone = Look.Stone(Build.Stone, 2f);
@@ -17,6 +21,12 @@ namespace TheChain
             l.type = LightType.Directional; l.intensity = lightIntensity; l.color = lightColor;
             l.transform.rotation = Quaternion.Euler(35, 10, 0);
             l.shadows = LightShadows.Soft;
+            if (embedded)
+            {
+                l.type = LightType.Point; l.shadows = LightShadows.None;
+                l.range = 11; l.intensity = 0.6f + lightIntensity;
+                l.transform.localPosition = new Vector3(0, 3.4f, -1.5f);
+            }
 
             Build.Prim(PrimitiveType.Cube, transform, new Vector3(0, -0.05f, 0), new Vector3(14, 0.1f, 10), dark, name: "Floor");
             Build.Prim(PrimitiveType.Cube, transform, new Vector3(0, 3f, wallZ), new Vector3(14, 6f, 0.3f), stone, name: "Wall");

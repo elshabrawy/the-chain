@@ -35,7 +35,7 @@ namespace TheChain
             // Shell: 10 x 14, from the attic corridor (west), to the symbol chamber (east), hidden door north.
             Cube(new Vector3(12, -0.1f, -3), new Vector3(10, 0.2f, 14), floorMat, "Floor");
             WallX(4, 7, 17, H, new Gap(14.5f, 2));
-            WallX(-10, 7, 17, H);
+            WallX(-10, 7, 17, H, new Gap(14.2f, 1.8f)); // down to the ossuary
             WallZ(17, -10, 4, H, new Gap(0, 2));
             WallZ(7, -10, 4, H, new Gap(0, 2));
             AddArea(Shadow, new Rect(7, -10, 10, 14));
@@ -71,7 +71,7 @@ namespace TheChain
             Shard(Shadow, new Vector3(16.4f, 0.3f, -9.5f));
 
             g2 = MakeGate(new Vector3(17, 0, 0), 2, false, Look.Stone(new Color(0.35f, 0.33f, 0.32f)), "HallGate");
-            Use(g2.gameObject, "Examine the stone gate", () => gm.Toast("A heavy stone gate. It won't move."), 1.4f, 2.9f);
+            g2.Open(true);
 
             // Hidden door with a silver keyhole, opened later with the Silver Key.
             g4 = MakeGate(new Vector3(14.5f, 0, 4), 2, true, wallMat, "HiddenDoor");

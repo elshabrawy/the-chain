@@ -1,6 +1,8 @@
 # The Chain — Chapter 2: The Sunken Temple
 ## Puzzle Design (v1)
 
+> Since the monsters update this chapter is one walkable temple of three floors, with the Heart Gate at the top. The puzzles below are unchanged. See `monsters.md`.
+
 **Structure:** free order. The player arrives in the **Great Hall**, and the entrance seals behind them. Four shrines open off the hall: Water, Fire, Earth and Wind. Each shrine gives one part of the temple's **Heart** gem. The **Heart Gate** in the centre of the hall is the exit. It opens only when all four shrines are solved and the parts are placed correctly.
 
 Chapter 2 unlocks when the Chapter 1 Master Puzzle (`c1_master`) is solved. The same rules apply as in Chapter 1: no timers, no guessing, and every clue goes into the Journal. Stars are ★ solve · ★ no hints · ★ Relic Shard.
